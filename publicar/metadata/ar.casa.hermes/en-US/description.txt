@@ -1,0 +1,5 @@
+Talk to your own self-hosted Hermes Agent: live answers, voice, photos and files, approvals and notifications. It connects straight to your gateway, with no server in between.
+
+You need a Hermes with its web app enabled and a private way to reach it, such as Tailscale.
+
+This is a personal app. You are welcome to use it, but it is not actively developed for others and may change at any time. It is not affiliated with Nous Research.

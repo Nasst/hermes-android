@@ -1,0 +1,81 @@
+# Al subir una etiqueta vX.Y.Z: prueba, compila, firma y publica la app en el repo de F-Droid (GitHub Pages).
+name: Publish
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions: {}
+concurrency: { group: publicar, cancel-in-progress: false }
+
+jobs:
+  app:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    environment: publicar
+    permissions: { contents: write }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with: { distribution: temurin, java-version: "25" }
+      - name: Check that the tag matches the app version
+        run: grep -qxF "val versionApp = \"${GITHUB_REF_NAME#v}\"" app/build.gradle.kts
+      - name: Test
+        run: ./gradlew --no-daemon :app:testDebugUnitTest
+      - name: Build and sign
+        env:
+          CLAVE_BASE64: ${{ secrets.APP_CLAVE_BASE64 }}
+          HERMES_CLAVE: ${{ secrets.APP_CLAVE }}
+        run: |
+          export HERMES_CLAVE_ARCHIVO="$RUNNER_TEMP/app.p12"
+          printf %s "$CLAVE_BASE64" | base64 -d > "$HERMES_CLAVE_ARCHIVO"
+          ./gradlew --no-daemon --no-configuration-cache :app:assembleRelease
+          rm "$HERMES_CLAVE_ARCHIVO"
+          mv app/build/outputs/apk/release/app-release.apk "hermes-${GITHUB_REF_NAME#v}.apk"
+      - name: Create the GitHub release
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 ||
+            gh release create "$GITHUB_REF_NAME" "hermes-${GITHUB_REF_NAME#v}.apk" --verify-tag --generate-notes
+
+  repo:
+    needs: app
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    environment: publicar
+    permissions: { contents: read }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with: { distribution: temurin, java-version: "25" }
+      - run: python3 -m venv "$RUNNER_TEMP/venv" && "$RUNNER_TEMP/venv/bin/pip" install -q fdroidserver==2.4.6
+      - name: Download the last versions
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          mkdir apks
+          for v in $(gh release list --limit 10 --exclude-drafts --exclude-pre-releases --json tagName --jq '.[].tagName'); do
+            gh release download "$v" --pattern '*.apk' --dir apks
+          done
+      - name: Build the F-Droid repo and the page
+        env:
+          CLAVE_BASE64: ${{ secrets.REPO_CLAVE_BASE64 }}
+          REPO_CLAVE: ${{ secrets.REPO_CLAVE }}
+        run: |
+          export REPO_CLAVE_ARCHIVO="$RUNNER_TEMP/repo.p12" PATH="$RUNNER_TEMP/venv/bin:$PATH"
+          printf %s "$CLAVE_BASE64" | base64 -d > "$REPO_CLAVE_ARCHIVO"
+          python publicar/armar.py apks sitio
+          rm "$REPO_CLAVE_ARCHIVO"
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with: { path: sitio }
+
+  pagina:
+    needs: repo
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment: { name: github-pages, url: "${{ steps.pages.outputs.page_url }}" }
+    permissions: { pages: write, id-token: write }
+    steps:
+      - id: pages
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

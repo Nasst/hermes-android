@@ -3,6 +3,9 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
+// Para publicar: cambiar este número, commitear y subir la etiqueta v0.0.0 correspondiente.
+val versionApp = "0.1.0"
+
 android {
     namespace = "ar.casa.hermes"
     compileSdk { version = release(37) { minorApiLevel = 2 } }
@@ -10,8 +13,8 @@ android {
         applicationId = "ar.casa.hermes"
         minSdk = 34
         targetSdk = 36
-        versionCode = 1
-        versionName = "0.1"
+        versionCode = versionApp.split(".").fold(0) { n, p -> n * 100 + p.toInt() }
+        versionName = versionApp
     }
     // La clave la crea y guarda su dueño; se pasa por variables de entorno y nunca entra al repositorio.
     val clave = System.getenv("HERMES_CLAVE_ARCHIVO")

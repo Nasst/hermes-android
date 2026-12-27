@@ -1,0 +1,9 @@
+repo_url: https://nasst.github.io/hermes-android/fdroid/repo
+repo_name: Hermes for Android
+repo_description: Unofficial Android client for a self-hosted Hermes Agent.
+repo_icon: icono.png
+archive_older: 0
+repo_keyalias: repo
+keystore: {env: REPO_CLAVE_ARCHIVO}
+keystorepass: {env: REPO_CLAVE}
+keypass: {env: REPO_CLAVE}

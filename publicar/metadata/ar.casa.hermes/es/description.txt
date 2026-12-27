@@ -1,0 +1,5 @@
+Hablá con tu propio Hermes Agent: respuestas en vivo, voz, fotos y archivos, aprobaciones y avisos. Se conecta directo a tu Hermes, sin ningún servidor en el medio.
+
+Hace falta un Hermes con su app web habilitada y una forma privada de llegar a él, como Tailscale.
+
+Es una app personal. Cualquiera la puede usar, pero no tiene desarrollo activo para otras personas y puede cambiar en cualquier momento. No está afiliada a Nous Research.

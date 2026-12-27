@@ -10,6 +10,10 @@ This app is 100% idiosyncratic: I made it for my own use, around how I like to w
 
 **Status:** early. Tested on an emulator against Hermes 1.1.1. The code comments and names are in Spanish.
 
+## Install
+
+Open [nasst.github.io/hermes-android](https://nasst.github.io/hermes-android/) and scan the QR code with F-Droid. You will get updates from there. The APKs are also in [Releases](https://github.com/Nasst/hermes-android/releases).
+
 ## Features
 
 - Live answers, with the agent's work folded away or shown step by step.
@@ -39,6 +43,13 @@ You need a JDK (built with 25) and the Android SDK.
 - `./compilar.sh :app:assembleRapida` builds the optimized version, signed with the debug key.
 
 For a release build (`:app:assembleRelease`), pass your signing key through environment variables: `HERMES_CLAVE_ARCHIVO` (keystore path), `HERMES_CLAVE` (password) and, if the alias is not `hermes`, `HERMES_CLAVE_ALIAS`.
+
+## Publish a version
+
+1. Change `versionApp` in `app/build.gradle.kts` and commit.
+2. Push a tag with the same number, such as `v0.1.1`.
+
+GitHub Actions tests, builds and signs the app, then updates the F-Droid repo on GitHub Pages (`publicar/`). The signing keys are secrets of the `publicar` environment. `publicar/crear-claves.sh` creates them once and uploads them; keep a backup, because the installed app cannot be updated without them.
 
 ## Test server
 
