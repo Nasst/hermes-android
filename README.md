@@ -4,7 +4,11 @@ An unofficial native Android client (Kotlin and Jetpack Compose) for talking to 
 
 This project is not affiliated with or endorsed by Nous Research.
 
-**Status:** early. Built for personal use, tested on an emulator against Hermes 1.1.1. The code comments and names are in Spanish.
+## A personal app
+
+This app is 100% idiosyncratic: I made it for my own use, around how I like to work. You are welcome to use it for whatever you want, but I don't plan to actively develop it for others, and it may change at any time without notice.
+
+**Status:** early. Tested on an emulator against Hermes 1.1.1. The code comments and names are in Spanish.
 
 ## Features
 
