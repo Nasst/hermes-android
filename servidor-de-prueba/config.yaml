@@ -1,0 +1,20 @@
+# Hermes local, solo para desarrollar la app. Es un Hermes de verdad con un modelo de mentira.
+timezone: America/Argentina/Cordoba
+model: {provider: mentira, default: prueba, context_length: 600000}
+providers:
+  mentira: {api: "http://modelo:8080/v1", api_key: sin-clave, transport: chat_completions}
+plugins:
+  hook_callback_timeout: 600
+  enabled: [prueba, voz]
+approvals: {timeout: 3600}
+agent:
+  clarify_timeout: 3600
+  disabled_toolsets: [browser, computer_use, connections, desktop_ui, mobile_device, web]
+tools:
+  tool_search: {enabled: false}
+memory: {memory_enabled: false, user_profile_enabled: false}
+stt:
+  provider: local
+  language: es
+  local: {model: base, device: cpu, compute_type: int8}
+webapp: {enabled: true, host: 0.0.0.0, port: 9120}

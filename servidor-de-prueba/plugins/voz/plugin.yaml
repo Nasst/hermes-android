@@ -1,0 +1,3 @@
+name: voz
+version: 1.0.0
+description: Transcribe los mensajes de voz que la app del teléfono manda sin transcribir.

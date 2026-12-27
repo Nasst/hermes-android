@@ -1,0 +1,18 @@
+# docker compose up -d. La app entra por http://10.0.2.2:9120 desde el emulador.
+name: hermes-dev
+services:
+  modelo:
+    image: python:3.13-slim
+    command: python -u /modelo.py
+    volumes: ["./modelo.py:/modelo.py:ro"]
+  hermes:
+    image: nousresearch/hermes-agent:v1.1.1@sha256:ddd4943cdf27b97202d3d045490bc4413cddfffd7d91ba7b04f06964b977ec6f
+    command: gateway run
+    ports: ["127.0.0.1:9120:9120"]
+    volumes:
+      - datos:/opt/data
+      - ./config.yaml:/etc/hermes/config.yaml:ro
+      - ./plugins/prueba:/opt/hermes/plugins/prueba:ro
+      - ./plugins/voz:/opt/hermes/plugins/voz:ro
+    depends_on: [modelo]
+volumes: {datos: {}}
