@@ -128,7 +128,7 @@ private fun VerMio(m: Mio) {
         m.adjuntos.forEach { a -> VerAdjunto(a) }
         if (m.texto.isNotBlank()) Box(Modifier.widthIn(max = 300.dp).clip(RoundedCornerShape(22.dp, 22.dp, 6.dp, 22.dp)).background(c.user)
             .combinedClickable(onLongClickLabel = tx(R.string.copiar), onLongClick = { alcance.launch { portapapeles.setClipEntry(ClipEntry(ClipData.newPlainText("mensaje", m.texto))) } }) {}.padding(16.dp, 11.dp)) { Txt(m.texto) }
-        if (m.envio == Envio.SALIENDO) Txt(tx(R.string.enviando), tam = 13.5, color = c.mut)
+        if (m.envio == Envio.SALIENDO) Txt(tx(if (m.adjuntos.any { it.startsWith("voice-message-") }) R.string.pasando_texto else R.string.enviando), tam = 13.5, color = c.mut)
         if (m.envio == Envio.FALLO) Txt(tx(R.string.no_salio), Modifier.clip(RoundedCornerShape(10.dp)).clickable { Nucleo.reintentar(m) }.padding(6.dp, 10.dp), tam = 14.5, peso = 600, color = c.warn)
     }
 }
