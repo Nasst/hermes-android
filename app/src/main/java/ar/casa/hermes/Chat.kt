@@ -113,6 +113,7 @@ private fun Mensajes(items: List<Item>, charla: Charla?, lista: LazyListState) {
                 is Trabajo -> VerTrabajo(i, charla)
                 is Suyo -> SelectionContainer(Modifier.padding(bottom = 18.dp, top = 4.dp).semantics { if (i.enCurso) liveRegion = LiveRegionMode.Polite }) { MarkdownVista(i.texto, i.enCurso) }
                 is Tarjeta -> VerTarjeta(charla?.sid.orEmpty(), i)
+                is Avance -> VerAvance(i)
                 is Nota -> Txt(i.texto, Modifier.padding(bottom = 16.dp), tam = 15.0, color = col.mut)
             }
         }
@@ -185,6 +186,12 @@ private fun VerTrabajo(t: Trabajo, ch: Charla?) {
             }
         }
     }
+}
+
+@Composable
+private fun VerAvance(a: Avance) = Row(Modifier.fillMaxWidth().padding(bottom = 14.dp).clip(RoundedCornerShape(18.dp)).background(col.soft).padding(16.dp, 12.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+    Box(Modifier.width(18.dp), Alignment.Center) { if (a.vivo) Punto() else Icono(if (a.texto.startsWith("✗")) Ic.x else Ic.check, 18.dp, if (a.texto.startsWith("✗")) col.warn else col.mut) }
+    Txt(a.texto.trimStart('✓', '✗', ' '), Modifier.weight(1f), tam = 15.0, color = col.mut)
 }
 
 @Composable private fun Punto() = Box(Modifier.size(9.dp).clip(RoundedCornerShape(5.dp)).background(col.acc))

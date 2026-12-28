@@ -27,6 +27,11 @@ data class Tarjeta(override val id: String, val esPregunta: Boolean, val texto: 
 
 data class Nota(override val id: String, val texto: String) : Item
 
+/** Un mensaje que un complemento de Hermes va editando, como el avance de un encargo. No está en el historial. Si empieza con ✓ o ✗, terminó. */
+data class Avance(override val id: String, val texto: String, val tras: String? = null) : Item {
+    val vivo get() = !texto.startsWith("✓") && !texto.startsWith("✗")
+}
+
 data class Charla(
     val sid: String,
     val titulo: String = "",
@@ -180,7 +185,8 @@ fun Charla.conFoto(s: JsonObject): Charla {
             when {
                 v.id in ids -> {}
                 v is Mio && v.envio != Envio.LISTO -> nuevos += v
-                v is Tarjeta && !v.abierta -> lugar(nuevos, v)?.let { nuevos.add(it, v) }
+                v is Tarjeta && !v.abierta -> lugar(nuevos, v, v.tras)?.let { nuevos.add(it, v) }
+                v is Avance -> nuevos.add(lugar(nuevos, v, v.tras) ?: nuevos.size, v)
                 v is Suyo && v.enCurso && corre -> nuevos += v
             }
         }
@@ -191,14 +197,14 @@ fun Charla.conFoto(s: JsonObject): Charla {
     return c.copy(items = c.items.filterNot { it is Tarjeta && it.abierta && it.id !in ids }.let { l -> l + vivas.filter { v -> l.none { it.id == v.id } } })
 }
 
-/** Dónde va una tarjeta contestada al releer: con el trabajo del mensaje que tenía antes. Un turno puede tener varios mensajes si se sumó alguno. */
-private fun Charla.lugar(nuevos: List<Item>, v: Tarjeta): Int? {
+/** Dónde va al releer algo que el historial no trae, como una tarjeta contestada: con el trabajo del mensaje que tenía antes. Un turno puede tener varios mensajes si se sumó alguno. */
+private fun Charla.lugar(nuevos: List<Item>, v: Item, tras: String?): Int? {
     val mio = items.takeWhile { it.id != v.id }.lastOrNull { it is Mio } as Mio?
     val desde = nuevos.indexOfFirst { it.id == mio?.id }.takeIf { it >= 0 } ?: nuevos.indexOfLast { it is Mio && it.texto == mio?.texto }
-    if (desde < 0) return nuevos.indexOfFirst { it.id == v.tras }.takeIf { it >= 0 }?.plus(1)
+    if (desde < 0) return nuevos.indexOfFirst { it.id == tras }.takeIf { it >= 0 }?.plus(1)
     val hasta = (desde + 1 until nuevos.size).firstOrNull { nuevos[it] is Mio } ?: nuevos.size
     var i = (desde + 1 until hasta).firstOrNull { nuevos[it] is Trabajo }?.plus(1) ?: (desde + 1)
-    while (i < hasta && nuevos[i] is Tarjeta) i++
+    while (i < hasta && (nuevos[i] is Tarjeta || nuevos[i] is Avance)) i++
     return i
 }
 
@@ -278,6 +284,13 @@ fun Charla.aplicar(ev: JsonObject, ahora: Long): Charla {
             if (estado == "interrupted") l = l + Nota("x-${c.turno}", tx(R.string.frenaste))
             if (estado == "error") l = l + Nota("x-${c.turno}", tx(R.string.no_termino, p.txt("error") ?: p.txt("failure_reason") ?: tx(R.string.error_desconocido)))
             c.copy(items = l, corriendo = false)
+        }
+        // Hermes manda por acá también avisos propios; solo se muestran los mensajes de complementos.
+        "notification.show" -> {
+            val id = p.txt("key").orEmpty(); val texto = p.txt("text").orEmpty().trim()
+            if (!id.startsWith("plugin-message:") || texto.isEmpty()) c
+            else if (c.items.any { it.id == id }) c.copy(items = c.items.cambiar(id) { if (it is Avance) it.copy(texto = texto) else it })
+            else c.copy(items = c.items + Avance(id, texto, idT))
         }
         "error" -> c.copy(items = c.items + Nota("e-$s", p.txt("message") ?: tx(R.string.hubo_error)))
         else -> c

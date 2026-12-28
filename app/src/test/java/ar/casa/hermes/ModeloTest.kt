@@ -104,4 +104,16 @@ class ModeloTest {
         assertEquals(textos("values"), textos("values-es"))
         assertTrue(textos("values").size > 100)
     }
+
+    @Test fun `el avance de un encargo se edita en su lugar, con el turno cerrado y al releer`() {
+        fun aviso(t: String, k: String = "plugin-message:fachada:1") = """{"key":"$k","text":"$t","kind":"sticky"}"""
+        var c = viva().y("notification.show", aviso("Ariadna #1 · empezando")).y("notification.show", aviso("disco lleno", "disk"))
+            .y("message.complete", """{"text":"Le pregunté.","status":"complete"}""").y("notification.show", aviso("Ariadna #1 · buscando"))
+        assertEquals(listOf("Ariadna #1 · buscando"), c.items.filterIsInstance<Avance>().map { it.texto })
+        c = c.conFoto(j("""{"messages":[{"role":"user","content":"hola","display_metadata":{"submission_id":"u1"}},{"role":"assistant","content":"Le pregunté."}]}"""))
+        assertEquals(listOf("Mio", "Avance", "Suyo"), c.items.map { it::class.simpleName })
+        c = c.y("notification.show", aviso("✓ Ariadna #1 · terminó en 40 s"))
+        assertEquals(listOf(false), c.items.filterIsInstance<Avance>().map { it.vivo })
+        assertFalse(c.corriendo)
+    }
 }
