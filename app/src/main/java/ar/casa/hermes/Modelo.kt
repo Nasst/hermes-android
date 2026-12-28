@@ -57,6 +57,7 @@ fun JsonObject.textos(k: String): List<String> = (this[k] as? JsonArray)?.mapNot
 var textos: (Int, Array<out Any?>) -> String = { id, a -> "$id${a.joinToString("")}" }
 fun tx(id: Int, vararg a: Any?) = textos(id, a)
 
+/** Lo pone la app oficial junto a sus mensajes de voz. */
 const val AVISO_VOZ = "[voice message could not be transcribed automatically; the audio is attached above]"
 
 /** Va atrás de lo escrito al rechazar. Hermes le dice al modelo que no reintente nunca: sin esto pregunta de nuevo en vez de corregir. */
@@ -65,11 +66,14 @@ const val AVISO_CAMBIO = "[I declined that request. If this message asks for a c
 private val REFERENCIA = Regex("""^\s*@(?:image|file):(`[^`]+`|"[^"]+"|\S+)\s*$""", RegexOption.MULTILINE)
 private val MEDIA = Regex("""^\s*MEDIA:(\S+)\s*$""", RegexOption.MULTILINE)
 
+/** Lo que Hermes le pone alrededor a un mensaje sumado mientras trabajaba. */
+private val SUMADO = Regex("""^\[/?OUT-OF-BAND USER MESSAGE[^\n]*]\s*$""", RegexOption.MULTILINE)
+
 /** Separa el texto de los adjuntos que Hermes escribe adentro del mensaje. */
 fun separar(entero: String): Pair<String, List<String>> {
     val crudo = entero.substringBefore("\n--- Attached Context ---")  // el contenido de los archivos, que Hermes pega para el modelo
     val adj = (REFERENCIA.findAll(crudo) + MEDIA.findAll(crudo)).map { it.groupValues[1].trim('`', '"') }.toList()
-    return crudo.replace(REFERENCIA, "").replace(MEDIA, "").replace(AVISO_VOZ, "").replace(AVISO_CAMBIO, "").trim() to adj
+    return crudo.replace(REFERENCIA, "").replace(MEDIA, "").replace(AVISO_VOZ, "").replace(AVISO_CAMBIO, "").replace(SUMADO, "").trim() to adj
 }
 
 private fun contenido(e: JsonElement?): String = when (e) {
@@ -137,7 +141,7 @@ fun historial(filas: List<JsonObject>, corriendo: Boolean): Pair<List<Item>, Str
                 turno = meta?.txt("submission_id") ?: f.txt("message_uid") ?: "f${out.size}"; n = 0
                 val clase = f.txt("display_kind")
                 if (clase == "hidden") continue
-                if (clase != null) { out += Nota(turno, meta?.txt("display_text") ?: separar(texto).first.lineSequence().first().take(140)); continue }
+                if (clase != null && clase != "steer") { out += Nota(turno, meta?.txt("display_text") ?: separar(texto).first.lineSequence().first().take(140)); continue }
                 val (t, adj) = separar(texto)
                 out += Mio(turno, t, adj)
             }

@@ -27,7 +27,8 @@ enum class Pantalla { CHAT, BOTONES, EDITOR, AJUSTES }
 
 data class Adjunto(val uri: Uri, val nombre: String, val mime: String) { val esImagen get() = mime.startsWith("image/") && mime != "image/svg+xml" }
 
-private class Pendiente(val texto: String, val adjuntos: List<Adjunto>, val voz: Boolean)
+/** Un mensaje que todavía no salió. `voz`: el audio, hasta que Hermes lo pasa a texto. `tarjeta`: la que la persona tenía a la vista al mandarlo; nulo si el chat no estaba cargado. */
+private class Pendiente(var texto: String, val adjuntos: List<Adjunto>, var voz: File?, val tarjeta: String?)
 
 /** El estado de toda la app y la conversación con Hermes. Todo corre en el hilo principal; la red, aparte. */
 object Nucleo {
@@ -275,22 +276,28 @@ object Nucleo {
         mandar(t, adjuntos); borrador = TextFieldValue(); adjuntos = emptyList(); boton = null
     }
 
-    fun enviarVoz(f: File) { mandar(boton?.pedido.orEmpty(), listOf(Adjunto(Uri.fromFile(f), f.name, "audio/mp4")), voz = true); boton = null }
+    fun enviarVoz(f: File) { mandar(boton?.pedido.orEmpty(), emptyList(), voz = f); boton = null }
+
+    /** La voz es otra forma de escribir: Hermes la pasa a texto y a partir de ahí es un mensaje como cualquiera. */
+    private suspend fun transcribir(f: File): String {
+        val datos = withContext(Dispatchers.IO) { Base64.encodeToString(f.readBytes(), Base64.NO_WRAP) }
+        val r = (red ?: throw IOException(tx(R.string.sin_conexion))).post("api/audio/transcribe", buildJsonObject { put("data_url", "data:audio/mp4;base64,$datos"); put("mime_type", "audio/mp4") })
+        return r.txt("transcript").orEmpty().trim()
+    }
 
     suspend fun aTexto(f: File) {
         try {
-            val datos = withContext(Dispatchers.IO) { Base64.encodeToString(f.readBytes(), Base64.NO_WRAP) }
-            val t = red!!.post("api/audio/transcribe", buildJsonObject { put("data_url", "data:audio/mp4;base64,$datos"); put("mime_type", "audio/mp4") }).txt("transcript").orEmpty()
+            val t = transcribir(f)
             if (t.isEmpty()) aviso = tx(R.string.no_entendi)
             else { val x = listOf(borrador.text.trimEnd(), t).filter { it.isNotEmpty() }.joinToString(" "); borrador = TextFieldValue(x, TextRange(x.length)); pedirTeclado++ }
         } catch (e: IOException) { aviso = tx(R.string.no_texto, e.message) }
         finally { f.delete() }
     }
 
-    private fun mandar(texto: String, adj: List<Adjunto>, voz: Boolean = false, sid: String? = actual) {
+    private fun mandar(texto: String, adj: List<Adjunto>, voz: File? = null, sid: String? = actual) {
         val id = UUID.randomUUID().toString()
-        pendientes[id] = Pendiente(texto, adj, voz)
-        val m = Mio(id, texto, adj.map { if (it.esImagen) it.uri.toString() else it.nombre }, Envio.SALIENDO)
+        pendientes[id] = Pendiente(texto, adj, voz, charlas[sid]?.let { it.tarjetas.lastOrNull()?.id.orEmpty() })
+        val m = Mio(id, texto, adj.map { if (it.esImagen) it.uri.toString() else it.nombre } + listOfNotNull(voz?.name), Envio.SALIENDO)
         val destino = sid?.takeIf { it in charlas } ?: sid?.also { guardar(Charla(it)) }
         if (destino == null) enCreacion = enCreacion + m else cambiar(destino) { it.copy(items = it.items + m) }
         alcance.launch { despachar(id, destino) }
@@ -306,6 +313,10 @@ object Nucleo {
         val f = { l: List<Item> -> l.map { if (it is Mio && it.id == id && it.envio != Envio.LISTO) it.copy(envio = e) else it } }
         if (sid == null) enCreacion = f(enCreacion) else cambiar(sid) { it.copy(items = f(it.items)) }
     }
+
+    /** El mensaje de voz pasa a mostrar lo que se entendió. */
+    private fun mostrarTexto(sid: String, id: String, texto: String) =
+        cambiar(sid) { c -> c.copy(items = c.items.map { if (it is Mio && it.id == id) it.copy(texto = texto, adjuntos = emptyList()) else it }) }
 
     private suspend fun despachar(id: String, destino: String?) {
         val p = pendientes[id] ?: return
@@ -323,21 +334,27 @@ object Nucleo {
                 if (seguiaAca) elegir(nuevo)
             } else if (sid !in suscriptas) traer(sid)
 
+            // Con el chat ya creado: si esto tarda o falla, el mensaje queda ahí para reintentar.
+            p.voz?.let { f ->
+                val t = transcribir(f).ifEmpty { throw IOException(tx(R.string.no_entendi)) }
+                p.texto = listOf(p.texto, t).filter { it.isNotEmpty() }.joinToString("\n"); p.voz = null; f.delete()
+                mostrarTexto(sid, id, p.texto)
+            }
+
             val lineas = mutableListOf<String>()
             for (a in p.adjuntos) {
                 val (datos, mime, nombre) = Archivos.leer(app, a)
                 // Las fotos también van como archivo: por `image.attach_bytes` quedan donde Hermes, con la terminal por SSH, no las puede abrir.
                 val r = pedir("file.attach", 120_000) { put("session_id", sid); put("name", nombre); put("data_url", "data:$mime;base64,$datos") }
-                lineas += if (p.voz) "MEDIA:${r.txt("path")}" else r.txt("ref_text").orEmpty()
+                lineas += r.txt("ref_text").orEmpty()
             }
-            var texto = if (p.voz) (listOf(p.texto) + lineas + AVISO_VOZ).filter { it.isNotEmpty() }.joinToString("\n\n")
-                else (listOf(p.texto) + lineas).filter { it.isNotEmpty() }.joinToString("\n")
+            var texto = (listOf(p.texto) + lineas).filter { it.isNotEmpty() }.joinToString("\n")
 
             val c = charlas[sid]!!
-            // Si Hermes espera una aprobación o una respuesta, lo escrito es la respuesta a eso.
-            val abierta = c.tarjetas.lastOrNull()
-            if (abierta != null && abierta.esPregunta && p.adjuntos.isEmpty()) {
-                contestar(sid, abierta, p.texto, id = null); marcar(sid, id, Envio.LISTO); pendientes -= id; return
+            // Si Hermes espera una aprobación o una respuesta, lo mandado es la respuesta a eso. No, si la tarjeta apareció después, mientras se pasaba la voz a texto.
+            val abierta = c.tarjetas.lastOrNull()?.takeIf { p.tarjeta == null || it.id == p.tarjeta }
+            if (abierta != null && abierta.esPregunta) {
+                contestar(sid, abierta, texto, id = null, visible = p.texto.ifEmpty { p.adjuntos.joinToString { it.nombre } }); marcar(sid, id, Envio.LISTO); pendientes -= id; return
             }
             if (abierta != null && !abierta.esPregunta) { contestar(sid, abierta, "deny", id = null); texto += "\n\n" + AVISO_CAMBIO }
             if (c.corriendo && steer(sid, texto)) { marcar(sid, id, Envio.LISTO); pendientes -= id; return }
@@ -376,12 +393,12 @@ object Nucleo {
         try { contestar(sid, t, eleccion, t.id) } catch (e: IOException) { aviso = tx(R.string.no_llego_por, e.message) }
     }
 
-    private suspend fun contestar(sid: String, t: Tarjeta, eleccion: String, id: String?) {
+    private suspend fun contestar(sid: String, t: Tarjeta, eleccion: String, id: String?, visible: String = eleccion) {
         pedir(if (t.esPregunta) "clarify.respond" else "approval.respond") {
             put("session_id", sid); put("execution_generation", t.generacion); put("prompt_id", t.id)
             put(if (t.esPregunta) "answer" else "choice", eleccion)
         }
-        cambiar(sid) { it.resuelta(t.id, eleccion, System.currentTimeMillis()) }
+        cambiar(sid) { it.resuelta(t.id, visible, System.currentTimeMillis()) }
         Avisos.borrar(app, t.id)
     }
 

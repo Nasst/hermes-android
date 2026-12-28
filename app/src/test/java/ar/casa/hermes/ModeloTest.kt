@@ -81,6 +81,11 @@ class ModeloTest {
     @Test fun `un mensaje de voz se muestra sin el andamiaje`() =
         assertEquals("" to listOf("/opt/data/attachments/voice-message-1.m4a"), separar("MEDIA:/opt/data/attachments/voice-message-1.m4a\n\n$AVISO_VOZ"))
 
+    @Test fun `un mensaje sumado mientras trabajaba se relee como propio y sin envoltorio`() {
+        val c = viva().conFoto(j("""{"messages":[{"role":"user","content":"[OUT-OF-BAND USER MESSAGE — a direct message from the user]\nSumá una manzana.\n[/OUT-OF-BAND USER MESSAGE]","display_kind":"steer","display_metadata":{"submission_id":"s1"}}]}"""))
+        assertEquals(Mio("s1", "Sumá una manzana."), c.items.first())
+    }
+
     @Test fun `el aviso de rechazo no se ve en el mensaje`() =
         assertEquals("más corto" to emptyList<String>(), separar("más corto\n\n$AVISO_CAMBIO"))
 
