@@ -4,7 +4,7 @@ plugins {
 }
 
 // Para publicar: cambiar este número, commitear y subir la etiqueta v0.0.0 correspondiente.
-val versionApp = "0.1.0"
+val versionApp = "0.1.1"
 
 android {
     namespace = "ar.casa.hermes"
