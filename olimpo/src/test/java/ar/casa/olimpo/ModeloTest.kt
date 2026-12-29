@@ -335,17 +335,96 @@ class ModeloTest {
     @Test fun fechaAmigableMananaHoyAyerYOtra() {
         val zona = ZoneOffset.ofHours(-3)
         val ahora = Instant.parse("2026-12-29T21:00:00Z") // 29/12 18:00 en -03
-        val manana = fechaAmigable("2026-12-30T14:54:13-03:00", ahora, zona, Locale("es", "AR"))!!
+        val manana = fechaAmigable("2026-12-30T14:54:13-03:00", ahora, zona, Locale.forLanguageTag("es-AR"))!!
         assertEquals(DiaRelativo.MANANA, manana.dia)
         assertEquals("14:54", manana.hora)
-        assertEquals(DiaRelativo.HOY, fechaAmigable("2026-12-29T23:30:00-03:00", ahora, zona, Locale("es", "AR"))!!.dia)
-        assertEquals("23:30", fechaAmigable("2026-12-29T23:30:00-03:00", ahora, zona, Locale("es", "AR"))!!.hora)
-        assertEquals(DiaRelativo.AYER, fechaAmigable("2026-12-28T08:05:00-03:00", ahora, zona, Locale("es", "AR"))!!.dia)
-        val otra = fechaAmigable("2027-01-05T09:00:00-03:00", ahora, zona, Locale("es", "AR"))!!
+        assertEquals(DiaRelativo.HOY, fechaAmigable("2026-12-29T23:30:00-03:00", ahora, zona, Locale.forLanguageTag("es-AR"))!!.dia)
+        assertEquals("23:30", fechaAmigable("2026-12-29T23:30:00-03:00", ahora, zona, Locale.forLanguageTag("es-AR"))!!.hora)
+        assertEquals(DiaRelativo.AYER, fechaAmigable("2026-12-28T08:05:00-03:00", ahora, zona, Locale.forLanguageTag("es-AR"))!!.dia)
+        val otra = fechaAmigable("2027-01-05T09:00:00-03:00", ahora, zona, Locale.forLanguageTag("es-AR"))!!
         assertEquals(DiaRelativo.OTRO, otra.dia)
         assertEquals("09:00", otra.hora)
         assertEquals("5 ene 2027", otra.fechaCorta)
         assertNull(fechaAmigable("no-es-fecha"))
         assertNull(fechaAmigable(null))
+    }
+
+    // ---- Permisos: lectura sin fechas, origen de fábrica y sin vencimiento
+
+    @Test fun permisoLecturaSinFechasUsaVigenciaPorDefectoYNoEsIncompleto() {
+        val card = json(
+            """{"id":"tar_lec","tipo":"permiso","estado":"pendiente","titulo":"Pedido de permiso: leer_url",
+               "creada_en":"2026-12-29T14:00:00-03:00","expira_en":"2026-12-29T16:00:00-03:00",
+               "motivo_asistente":{"texto":"Leer una página","origen":"asistente","confiable":false},
+               "datos":{"operacion":"leer_url","alcance":{"dominios":["ejemplo.com"]},
+               "desde":null,"hasta":null,"usos_maximos":1,"vigencia_por_defecto_seg":1800,
+               "resumen":"leer_url con alcance dominios = ejemplo.com, de la aprobación a 30 minutos después de aprobarse, hasta 1 uso.",
+               "deja_de_verse":"Mientras el permiso esté vigente, Santiago deja de ver cada pedido individual de leer_url."}}"""
+        )
+        val ev = evaluarTarjeta(card)
+        assertTrue(ev.conocida)
+        assertTrue("Con desde/hasta nulos y vigencia por defecto no es incompleta", ev.completa)
+        val d = construirDetalle(card, null)
+        assertTrue(d.avisos.isEmpty())
+        assertTrue(d.puedeAprobar)
+        assertEquals(1800L, segundosVigenciaPorDefecto(card.obj("datos")))
+        assertTrue(d.campos.any { it.clave == "vigencia_por_defecto_seg" && it.valor == "1800" })
+        assertTrue("No se muestra un Desde vacío", d.campos.none { it.clave == "desde" })
+        assertTrue("No se muestra un Hasta vacío", d.campos.none { it.clave == "hasta" })
+        assertEquals("2026-12-29T16:00:00-03:00", d.venceEn)
+        assertTrue(d.jsonTarjeta!!.contains("\"desde\": null"))
+
+        val sinVigencia = json(
+            """{"id":"tar_lec2","tipo":"permiso","estado":"pendiente","titulo":"x","creada_en":"2026-12-29T14:00:00-03:00",
+               "datos":{"operacion":"leer_url","alcance":{"dominios":["ejemplo.com"]},"desde":null,"hasta":null}}"""
+        )
+        assertFalse(evaluarTarjeta(sinVigencia).completa)
+        assertTrue(puedeAprobar(sinVigencia))
+    }
+
+    @Test fun duracionLegibleConvierteSegundos() {
+        assertEquals(DuracionLegible(30, UnidadDuracion.MINUTOS), duracionLegible(1800))
+        assertEquals(DuracionLegible(2, UnidadDuracion.HORAS), duracionLegible(7200))
+        assertEquals(DuracionLegible(1, UnidadDuracion.DIAS), duracionLegible(86400))
+        assertEquals(DuracionLegible(90, UnidadDuracion.SEGUNDOS), duracionLegible(90))
+        assertNull(duracionLegible(null))
+        assertNull(duracionLegible(0))
+        assertNull(duracionLegible(-5))
+        assertEquals(1800L, segundosVigenciaPorDefecto(json("""{"vigencia_por_defecto_seg":1800}""")))
+        assertNull(segundosVigenciaPorDefecto(json("""{"vigencia_por_defecto_seg":null}""")))
+        assertNull(segundosVigenciaPorDefecto(null))
+    }
+
+    @Test fun fechaAnio2999EsSinVencimiento() {
+        assertTrue(esSinVencimiento("2999-01-01T00:00:00Z"))
+        assertTrue("En hora local -03 el 2999 UTC cae el 31/12/2998", esSinVencimiento("2998-12-31T21:00:00-03:00"))
+        assertFalse(esSinVencimiento("2026-12-29T14:00:00-03:00"))
+        assertFalse(esSinVencimiento("no-es-fecha"))
+        assertFalse(esSinVencimiento(null))
+    }
+
+    @Test fun permisoOrigenTipoAgenteSeMuestraComoDeFabrica() {
+        assertTrue(esOrigenDeFabrica("tipo_agente"))
+        assertFalse(esOrigenDeFabrica("pedido"))
+        assertFalse(esOrigenDeFabrica(null))
+        val card = json(
+            """{"id":"tar_perm","tipo":"permiso","estado":"pendiente","titulo":"Permiso","creada_en":"2026-12-29T14:00:00-03:00",
+               "datos":{"operacion":"responder_mail","alcance":{"remitente":"pepito@ejemplo.com"},
+               "desde":"2026-12-29T14:00:00-03:00","hasta":"2999-01-01T00:00:00Z","origen":"tipo_agente","usos_maximos":null}}"""
+        )
+        val d = construirDetalle(card, null)
+        assertTrue(d.avisos.isEmpty())
+        assertTrue(d.puedeAprobar)
+        assertTrue(d.campos.any { it.clave == "origen" && it.valor == "tipo_agente" })
+        assertEquals("2999-01-01T00:00:00Z", d.campos.first { it.clave == "hasta" }.valor)
+        assertEquals("2999-01-01T00:00:00Z", d.venceEn)
+
+        val conOrigenSolicitud = json(
+            """{"id":"tar_perm2","tipo":"permiso","estado":"pendiente","titulo":"Permiso","creada_en":"2026-12-29T14:00:00-03:00",
+               "datos":{"operacion":"responder_mail","alcance":{"remitente":"pepito@ejemplo.com"},
+               "desde":"2026-12-29T14:00:00-03:00","hasta":"2026-12-29T18:00:00-03:00","origen_solicitud":"tipo_agente"}}"""
+        )
+        val d2 = construirDetalle(conOrigenSolicitud, null)
+        assertTrue(d2.campos.any { it.clave == "origen" && it.valor == "tipo_agente" })
     }
 }

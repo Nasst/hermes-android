@@ -173,4 +173,23 @@
     <string name="usos_valor">%1$s usos</string>
     <string name="tecnico_json_tarjeta">JSON de la tarjeta</string>
     <string name="tecnico_json_accion">JSON de la acción</string>
+    <string name="sin_vencimiento">Sin vencimiento</string>
+    <string name="origen_tipo_agente">De fábrica</string>
+    <string name="campo_duracion">Duración</string>
+    <plurals name="dura_desde_aprobacion_minutos">
+        <item quantity="one">Dura %d minuto desde que aprobás</item>
+        <item quantity="other">Dura %d minutos desde que aprobás</item>
+    </plurals>
+    <plurals name="dura_desde_aprobacion_horas">
+        <item quantity="one">Dura %d hora desde que aprobás</item>
+        <item quantity="other">Dura %d horas desde que aprobás</item>
+    </plurals>
+    <plurals name="dura_desde_aprobacion_dias">
+        <item quantity="one">Dura %d día desde que aprobás</item>
+        <item quantity="other">Dura %d días desde que aprobás</item>
+    </plurals>
+    <plurals name="dura_desde_aprobacion_segundos">
+        <item quantity="one">Dura %d segundo desde que aprobás</item>
+        <item quantity="other">Dura %d segundos desde que aprobás</item>
+    </plurals>
 </resources>

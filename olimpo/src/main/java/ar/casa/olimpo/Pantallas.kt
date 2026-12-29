@@ -28,6 +28,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -129,6 +130,7 @@ private fun etiquetaCampoUi(k: String): String = when (k) {
     "resultado" -> stringResource(R.string.campo_resultado)
     "nivel_merge_sugerido" -> stringResource(R.string.campo_nivel_merge_sugerido)
     "nivel_deploy_sugerido" -> stringResource(R.string.campo_nivel_deploy_sugerido)
+    "vigencia_por_defecto_seg" -> stringResource(R.string.campo_duracion)
     else -> k // campo desconocido: se muestra tal como viene
 }
 
@@ -478,6 +480,7 @@ private fun BloqueJson(texto: String) {
 
 @Composable
 private fun textoFecha(iso: String?): String {
+    if (esSinVencimiento(iso)) return stringResource(R.string.sin_vencimiento)
     val f = fechaAmigable(iso) ?: return iso ?: "—"
     val dia = when (f.dia) {
         DiaRelativo.HOY -> stringResource(R.string.hoy)
@@ -486,6 +489,25 @@ private fun textoFecha(iso: String?): String {
         DiaRelativo.OTRO -> f.fechaCorta
     }
     return "$dia ${f.hora}"
+}
+
+@Composable
+private fun etiquetaOrigenUi(origen: String): String = when (origen) {
+    "tipo_agente" -> stringResource(R.string.origen_tipo_agente)
+    else -> origen // origen desconocido: tal como viene
+}
+
+/** "1800" -> "Dura 30 minutos desde que aprobás" (o su equivalente en inglés). */
+@Composable
+private fun textoVigenciaPorDefecto(valor: String): String {
+    val dur = duracionLegible(valor.toLongOrNull()) ?: return valor
+    val cant = dur.cantidad.coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
+    return when (dur.unidad) {
+        UnidadDuracion.DIAS -> pluralStringResource(R.plurals.dura_desde_aprobacion_dias, cant, cant)
+        UnidadDuracion.HORAS -> pluralStringResource(R.plurals.dura_desde_aprobacion_horas, cant, cant)
+        UnidadDuracion.MINUTOS -> pluralStringResource(R.plurals.dura_desde_aprobacion_minutos, cant, cant)
+        UnidadDuracion.SEGUNDOS -> pluralStringResource(R.plurals.dura_desde_aprobacion_segundos, cant, cant)
+    }
 }
 
 private val REGEX_ISO = Regex("""\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2})?(?:[+-]\d{2}:\d{2}|Z)?""")
@@ -516,6 +538,8 @@ private fun valorCampoUi(clave: String, valor: String): String {
     if (clave == "usos_maximos") {
         return if (valor.isBlank() || valor == "—") stringResource(R.string.sin_tope) else stringResource(R.string.usos_valor, valor)
     }
+    if (clave == "origen") return etiquetaOrigenUi(valor)
+    if (clave == "vigencia_por_defecto_seg") return textoVigenciaPorDefecto(valor)
     // Los textos explicativos de permisos traen fechas ISO adentro; se muestran amigables (el JSON técnico las conserva).
     if (clave == "resumen" || clave == "deja_de_verse") return textoConFechasLegibles(valor)
     return valor
@@ -898,8 +922,9 @@ private fun PermisoFila(p: JsonObject, alRevocar: () -> Unit) {
             }
         }
         Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-            p.txt("desde")?.let { Txt("${stringResource(R.string.desde)}: $it", tam = 13.5, color = col.mut) }
-            p.txt("hasta")?.let { Txt("${stringResource(R.string.hasta)}: $it", tam = 13.5, color = col.mut) }
+            p.txt("origen")?.let { Txt("${stringResource(R.string.campo_origen)}: ${etiquetaOrigenUi(it)}", tam = 13.5, color = col.mut) }
+            p.txt("desde")?.let { Txt("${stringResource(R.string.desde)}: ${textoFecha(it)}", tam = 13.5, color = col.mut) }
+            p.txt("hasta")?.let { Txt("${stringResource(R.string.hasta)}: ${textoFecha(it)}", tam = 13.5, color = col.mut) }
             Txt("${stringResource(R.string.usos)}: $usosTexto", tam = 13.5, color = col.mut)
         }
         BotonGrande(stringResource(R.string.revocar), Modifier.fillMaxWidth(), principal = false) { alRevocar() }

@@ -173,4 +173,23 @@
     <string name="usos_valor">%1$s uses</string>
     <string name="tecnico_json_tarjeta">Card JSON</string>
     <string name="tecnico_json_accion">Action JSON</string>
+    <string name="sin_vencimiento">No expiry</string>
+    <string name="origen_tipo_agente">Factory default</string>
+    <string name="campo_duracion">Duration</string>
+    <plurals name="dura_desde_aprobacion_minutos">
+        <item quantity="one">Lasts %d minute from approval</item>
+        <item quantity="other">Lasts %d minutes from approval</item>
+    </plurals>
+    <plurals name="dura_desde_aprobacion_horas">
+        <item quantity="one">Lasts %d hour from approval</item>
+        <item quantity="other">Lasts %d hours from approval</item>
+    </plurals>
+    <plurals name="dura_desde_aprobacion_dias">
+        <item quantity="one">Lasts %d day from approval</item>
+        <item quantity="other">Lasts %d days from approval</item>
+    </plurals>
+    <plurals name="dura_desde_aprobacion_segundos">
+        <item quantity="one">Lasts %d second from approval</item>
+        <item quantity="other">Lasts %d seconds from approval</item>
+    </plurals>
 </resources>

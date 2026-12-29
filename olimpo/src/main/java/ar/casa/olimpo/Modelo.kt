@@ -30,7 +30,7 @@ fun tipoTarjeta(card: JsonObject): TipoTarjeta = when (card.txt("tipo")) {
     else -> TipoTarjeta.DESCONOCIDO
 }
 
-/** ¿Podemos mostrar la tarjeta completa con esta versión? Si no, no se puede aprobar. */
+/** ¿La tarjeta trae todos los datos que sabemos interpretar? (Si no, se avisa pero no se bloquea la decisión.) */
 fun evaluarTarjeta(card: JsonObject): EvaluacionTarjeta {
     val tipo = tipoTarjeta(card)
     val datos = card["datos"] as? JsonObject
@@ -39,8 +39,12 @@ fun evaluarTarjeta(card: JsonObject): EvaluacionTarjeta {
     if (!base) return EvaluacionTarjeta(tipo != TipoTarjeta.DESCONOCIDO, false, "faltan_campos")
     if (tipo == TipoTarjeta.DESCONOCIDO) return EvaluacionTarjeta(false, false, "tipo_desconocido")
     val completa = when (tipo) {
-        TipoTarjeta.PERMISO -> datos.txt("operacion") != null && datos["alcance"] is JsonObject &&
-            datos.txt("desde") != null && datos.txt("hasta") != null
+        TipoTarjeta.PERMISO -> {
+            val fechasCompletas = datos.txt("desde") != null && datos.txt("hasta") != null
+            // En permisos de lectura desde/hasta pueden venir nulos: vale la vigencia por defecto desde que se aprueba.
+            val vigenciaPorDefecto = segundosVigenciaPorDefecto(datos) != null
+            datos.txt("operacion") != null && datos["alcance"] is JsonObject && (fechasCompletas || vigenciaPorDefecto)
+        }
         TipoTarjeta.ACCIONES -> datos.txt("accion_id") != null && datos.txt("operacion") != null &&
             datos.txt("resumen") != null
         TipoTarjeta.ENTORNO -> datos.txt("tipo_agente") != null && datos.txt("prompt") != null
@@ -184,6 +188,38 @@ fun debeNotificar(card: JsonObject, notificadas: Set<String>): Boolean {
 }
 
 fun permisoActivo(p: JsonObject): Boolean = p.txt("estado_efectivo") in setOf("vigente", "programado")
+
+// ---- Permisos: vigencia por defecto, origen de fábrica y sin vencimiento
+
+/** Vencimiento lejano de Olimpo (año 2999); en hora local -03 puede caer el 31/12/2998. */
+const val ANIO_SIN_VENCIMIENTO = 2998
+
+fun esSinVencimiento(iso: String?, zona: java.time.ZoneId = java.time.ZoneId.systemDefault()): Boolean {
+    val instante = parsearFecha(iso) ?: return false
+    return instante.atZone(zona).year >= ANIO_SIN_VENCIMIENTO
+}
+
+enum class UnidadDuracion { SEGUNDOS, MINUTOS, HORAS, DIAS }
+data class DuracionLegible(val cantidad: Long, val unidad: UnidadDuracion)
+
+/** Convierte la vigencia por defecto en una duración legible (1800 -> 30 minutos). */
+fun duracionLegible(segundos: Long?): DuracionLegible? {
+    if (segundos == null || segundos <= 0) return null
+    return when {
+        segundos % 86400 == 0L -> DuracionLegible(segundos / 86400, UnidadDuracion.DIAS)
+        segundos % 3600 == 0L -> DuracionLegible(segundos / 3600, UnidadDuracion.HORAS)
+        segundos % 60 == 0L -> DuracionLegible(segundos / 60, UnidadDuracion.MINUTOS)
+        else -> DuracionLegible(segundos, UnidadDuracion.SEGUNDOS)
+    }
+}
+
+fun segundosVigenciaPorDefecto(datos: JsonObject?): Long? {
+    val prim = datos?.get("vigencia_por_defecto_seg") as? JsonPrimitive ?: return null
+    val segundos = if (prim.isString) prim.contentOrNull?.toLongOrNull() else prim.longOrNull
+    return segundos?.takeIf { it > 0 }
+}
+
+fun esOrigenDeFabrica(origen: String?): Boolean = origen == "tipo_agente"
 
 // ---- Detalle de tarjeta: contenido, orden, avisos y texto completo
 
@@ -355,6 +391,7 @@ fun construirDetalle(
             operacion = datos?.txt("operacion")
             venceEn = card.txt("expira_en") ?: datos?.txt("hasta")
             datos?.txt("resumen")?.let { campos += CampoLegible("resumen", it) }
+            (datos?.txt("origen") ?: datos?.txt("origen_solicitud"))?.let { campos += CampoLegible("origen", it) }
             datos?.obj("alcance")?.entries?.forEach { (k, v) -> campos += CampoLegible(k, valorLegible(v)) }
             if (datos != null && datos.containsKey("usos_maximos")) {
                 val usos = datos["usos_maximos"]
@@ -363,10 +400,12 @@ fun construirDetalle(
             }
             datos?.txt("desde")?.let { campos += CampoLegible("desde", it) }
             datos?.txt("hasta")?.let { campos += CampoLegible("hasta", it) }
+            segundosVigenciaPorDefecto(datos)?.let { campos += CampoLegible("vigencia_por_defecto_seg", it.toString()) }
             datos?.txt("deja_de_verse")?.let { campos += CampoLegible("deja_de_verse", it) }
             val conocidos = setOf(
                 "operacion", "alcance", "usos_maximos", "desde", "hasta", "deja_de_verse",
-                "resumen", "limites_aceptados", "origen_solicitud", "dominio", "motivo_duda", "categoria",
+                "resumen", "limites_aceptados", "origen_solicitud", "origen", "dominio", "motivo_duda",
+                "categoria", "vigencia_por_defecto_seg",
             )
             campos += camposExtra(datos, conocidos)
         }
