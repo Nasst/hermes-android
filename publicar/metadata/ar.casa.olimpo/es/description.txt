@@ -1,0 +1,5 @@
+Revisá y decidí las tarjetas de tus agentes Olimpo, administrá permisos vigentes y seguí las acciones desde tu teléfono. Las tarjetas, permisos, acciones, herramientas y alcances vienen de la API de Olimpo sin quedar fijos en la app.
+
+La app guarda el token de acceso cifrado en el teléfono, nunca aprueba desde una notificación y se conecta a través de una red privada que vos controlás.
+
+Es una app personal. Cualquiera la puede usar, pero no tiene desarrollo activo para otras personas y puede cambiar en cualquier momento.

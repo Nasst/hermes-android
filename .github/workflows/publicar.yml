@@ -55,7 +55,7 @@ jobs:
         env: { GH_TOKEN: "${{ github.token }}" }
         run: |
           mkdir apks
-          for v in $(gh release list --limit 10 --exclude-drafts --exclude-pre-releases --json tagName --jq '.[].tagName'); do
+          for v in $(gh release list --limit 50 --exclude-drafts --exclude-pre-releases --json tagName --jq '.[].tagName'); do
             gh release download "$v" --pattern '*.apk' --dir apks
           done
       - name: Build the F-Droid repo and the page

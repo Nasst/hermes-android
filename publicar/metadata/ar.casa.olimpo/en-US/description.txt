@@ -1,0 +1,5 @@
+Review and decide your Olimpo agent cards, manage active permissions, and follow actions from your phone. Cards, permissions, actions, tools and scopes come from the Olimpo API without hardcoding them.
+
+The app stores its access token encrypted on the phone, never approves from a notification, and connects through a private network you control.
+
+This is a personal app. You are welcome to use it, but it is not actively developed for others and may change at any time.

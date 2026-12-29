@@ -1,0 +1,181 @@
+package ar.casa.olimpo
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.vector.addPathNodes
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontVariation
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+
+class Paleta(
+    val bg: Color,
+    val ink: Color,
+    val mut: Color,
+    val line: Color,
+    val soft: Color,
+    val sheet: Color,
+    val acc: Color,
+    val onacc: Color,
+    val warn: Color,
+    val danger: Color,
+    val ok: Color,
+)
+
+private fun h(v: Long) = Color(0xFF000000 or v)
+
+val OscuroOlimpo = Paleta(
+    bg = h(0x0E1116),
+    ink = h(0xE6E8EB),
+    mut = h(0x9AA4B2),
+    line = h(0x2A3038),
+    soft = h(0x151A21),
+    sheet = h(0x171C24),
+    acc = h(0xFBBF24),
+    onacc = h(0x1A1300),
+    warn = h(0xFBBF24),
+    danger = h(0xF87171),
+    ok = h(0x4ADE80),
+)
+
+val LocalPaleta = staticCompositionLocalOf { OscuroOlimpo }
+val col: Paleta @Composable get() = LocalPaleta.current
+
+@OptIn(androidx.compose.ui.text.ExperimentalTextApi::class)
+private fun fig(p: Int) = Font(R.font.figtree, FontWeight(p), variationSettings = FontVariation.Settings(FontVariation.weight(p)))
+val Figtree = FontFamily(fig(400), fig(500), fig(600), fig(700))
+
+@Composable
+fun TemaOlimpo(contenido: @Composable () -> Unit) {
+    val p = OscuroOlimpo
+    val esquema = darkColorScheme().copy(
+        primary = p.acc,
+        onPrimary = p.onacc,
+        background = p.bg,
+        surface = p.sheet,
+        onSurface = p.ink,
+        onBackground = p.ink,
+        surfaceContainerLow = p.sheet,
+        surfaceContainerHigh = p.sheet,
+        onSurfaceVariant = p.mut,
+        outline = p.line,
+        surfaceVariant = p.soft,
+        error = p.danger,
+    )
+    MaterialTheme(esquema) {
+        CompositionLocalProvider(LocalPaleta provides p, LocalContentColor provides p.ink) {
+            androidx.compose.material3.ProvideTextStyle(
+                TextStyle(fontFamily = Figtree, fontSize = 16.sp, lineHeight = 23.sp, color = p.ink),
+                contenido,
+            )
+        }
+    }
+}
+
+@Composable
+fun Txt(
+    t: String,
+    m: Modifier = Modifier,
+    tam: Double = 16.0,
+    peso: Int = 400,
+    color: Color = col.ink,
+    lineas: Int = Int.MAX_VALUE,
+    alto: Double = 1.35,
+) = Text(t, m, color = color, fontSize = tam.sp, fontWeight = FontWeight(peso), lineHeight = (tam * alto).sp,
+    maxLines = lineas, overflow = TextOverflow.Ellipsis, fontFamily = Figtree)
+
+private val memoriaIconos = HashMap<String, ImageVector>()
+fun iconoTrazo(d: String, grosor: Float = 1.8f): ImageVector = memoriaIconos.getOrPut("$d$grosor") {
+    ImageVector.Builder(defaultWidth = 24.dp, defaultHeight = 24.dp, viewportWidth = 24f, viewportHeight = 24f)
+        .addPath(addPathNodes(d), stroke = SolidColor(Color.White), strokeLineWidth = grosor,
+            strokeLineCap = androidx.compose.ui.graphics.StrokeCap.Round, strokeLineJoin = androidx.compose.ui.graphics.StrokeJoin.Round)
+        .build()
+}
+
+object Ic {
+    const val volver = "M15 5l-7 7 7 7"
+    const val ajustes = "M4 7h8M16 7h4M4 17h4M12 17h8M14 4.5v5M8 14.5v5"
+    const val refrescar = "M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"
+    const val alerta = "M12 4L3 20h18zM12 10v5M12 17.5v.2"
+    const val reloj = "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v5l3 2"
+    const val candado = "M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3"
+    const val chevron = "M9 6l6 6-6 6"
+    const val check = "M5 12.5l4.5 4.5L19 7.5"
+    const val x = "M6 6l12 12M18 6L6 18"
+    const val rayo = "M13 2L4 14h7l-1 8 9-12h-7z"
+    const val escudo = "M12 3l7.5 3v5.5c0 4.5-3 8-7.5 9.5-4.5-1.5-7.5-5-7.5-9.5V6z"
+}
+
+@Composable
+fun Icono(d: String, tam: Dp = 24.dp, color: Color = col.ink, grosor: Float = 1.8f, desc: String? = null) =
+    Icon(iconoTrazo(d, grosor), desc, Modifier.size(tam), color)
+
+@Composable
+fun BotonIcono(d: String, etiqueta: String, m: Modifier = Modifier, color: Color = col.ink, tam: Dp = 44.dp, toque: () -> Unit) =
+    Box(
+        m.size(tam).clip(RoundedCornerShape(50)).clickable(onClick = toque)
+            .semantics { contentDescription = etiqueta; role = Role.Button },
+        Alignment.Center,
+    ) { Icono(d, 22.dp, color) }
+
+@Composable
+fun BotonGrande(
+    t: String,
+    m: Modifier = Modifier,
+    principal: Boolean = true,
+    activo: Boolean = true,
+    icono: String? = null,
+    colorFondo: Color? = null,
+    toque: () -> Unit,
+) {
+    val c = col
+    val forma = RoundedCornerShape(18.dp)
+    val fondo = colorFondo ?: if (principal) c.acc else c.soft
+    val texto = if (principal && colorFondo == null) c.onacc else c.ink
+    Row(
+        m.alpha(if (activo) 1f else 0.45f).height(52.dp).clip(forma)
+            .then(if (principal && colorFondo == null) Modifier else Modifier.border(1.dp, c.line, forma))
+            .background(fondo)
+            .clickable(enabled = activo, role = Role.Button, onClick = toque),
+        Arrangement.Center, Alignment.CenterVertically,
+    ) {
+        if (icono != null) { Icono(icono, 20.dp, texto, 2f); Spacer(Modifier.width(8.dp)) }
+        Txt(t, tam = 16.5, peso = 600, color = texto, lineas = 1)
+    }
+}
+
+@Composable
+fun Chip(t: String, color: Color = col.mut, fondo: Color = col.soft, m: Modifier = Modifier) =
+    Box(
+        m.clip(RoundedCornerShape(10.dp)).background(fondo).border(1.dp, color.copy(alpha = 0.35f), RoundedCornerShape(10.dp))
+            .padding(horizontal = 9.dp, vertical = 4.dp)
+    ) { Txt(t, tam = 12.5, peso = 600, color = color, lineas = 1) }
+
+@Composable
+fun Caja(m: Modifier = Modifier, fondo: Color = col.sheet, borde: Color = col.line, contenido: @Composable ColumnScope.() -> Unit) =
+    Column(
+        m.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(fondo).border(1.dp, borde, RoundedCornerShape(18.dp)).padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+        content = contenido,
+    )
