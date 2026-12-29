@@ -11,6 +11,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -55,6 +56,29 @@ private fun etiquetaTipoUi(tipo: String?): String = when (tipo) {
 }
 
 @Composable
+private fun etiquetaEstado(estado: String?): String = when (estado) {
+    "pendiente" -> stringResource(R.string.estado_pendiente)
+    "aprobada" -> stringResource(R.string.estado_aprobada)
+    "rechazada" -> stringResource(R.string.estado_rechazada)
+    "vencida" -> stringResource(R.string.estado_vencida)
+    "usada" -> stringResource(R.string.estado_usada)
+    "registrada" -> stringResource(R.string.estado_registrada)
+    "esperando_permiso" -> stringResource(R.string.estado_esperando_permiso)
+    "en_ejecucion" -> stringResource(R.string.estado_en_ejecucion)
+    "hecha" -> stringResource(R.string.estado_hecha)
+    "fallida" -> stringResource(R.string.estado_fallida)
+    "resultado_incierto" -> stringResource(R.string.estado_resultado_incierto)
+    "vigente" -> stringResource(R.string.estado_vigente)
+    "programado" -> stringResource(R.string.estado_programado)
+    "revocada" -> stringResource(R.string.estado_revocada)
+    "agotado" -> stringResource(R.string.estado_agotado)
+    "vencido" -> stringResource(R.string.estado_vencido)
+    "activa" -> stringResource(R.string.estado_activa)
+    null -> stringResource(R.string.desconocido)
+    else -> estado // un estado desconocido se muestra tal como viene
+}
+
+@Composable
 private fun etiquetaCampoUi(k: String): String = when (k) {
     "operacion" -> stringResource(R.string.campo_operacion)
     "alcance" -> stringResource(R.string.campo_alcance)
@@ -62,12 +86,50 @@ private fun etiquetaCampoUi(k: String): String = when (k) {
     "desde" -> stringResource(R.string.campo_desde)
     "hasta" -> stringResource(R.string.campo_hasta)
     "usos_maximos" -> stringResource(R.string.campo_usos_maximos)
+    "usos_usados" -> stringResource(R.string.campo_usos_usados)
+    "usos_restantes" -> stringResource(R.string.campo_usos_restantes)
+    "origen" -> stringResource(R.string.campo_origen)
+    "estado_efectivo" -> stringResource(R.string.campo_estado_efectivo)
     "deja_de_verse" -> stringResource(R.string.campo_deja_de_verse)
     "prompt" -> stringResource(R.string.campo_prompt)
     "tipo_agente" -> stringResource(R.string.campo_tipo_agente)
     "accesos" -> stringResource(R.string.campo_accesos)
     "referencias" -> stringResource(R.string.campo_referencias)
-    else -> k
+    "contenido" -> stringResource(R.string.campo_contenido)
+    "destinatario" -> stringResource(R.string.campo_destinatario)
+    "remitente" -> stringResource(R.string.campo_remitente)
+    "adjuntos" -> stringResource(R.string.campo_adjuntos)
+    "adjuntar" -> stringResource(R.string.campo_adjuntar)
+    "mail_id" -> stringResource(R.string.campo_mail_id)
+    "respuesta" -> stringResource(R.string.campo_respuesta)
+    "concepto" -> stringResource(R.string.campo_concepto)
+    "monto" -> stringResource(R.string.campo_monto)
+    "monto_max" -> stringResource(R.string.campo_monto_max)
+    "dominios" -> stringResource(R.string.campo_dominios)
+    "id" -> stringResource(R.string.campo_id)
+    "tipo" -> stringResource(R.string.campo_tipo)
+    "estado" -> stringResource(R.string.campo_estado)
+    "entorno_id" -> stringResource(R.string.campo_entorno_id)
+    "sesion_id" -> stringResource(R.string.campo_sesion_id)
+    "accion_id" -> stringResource(R.string.campo_accion_id)
+    "tarjeta_id" -> stringResource(R.string.campo_tarjeta_id)
+    "huella" -> stringResource(R.string.campo_huella)
+    "creada_en" -> stringResource(R.string.campo_creada_en)
+    "decide_en" -> stringResource(R.string.campo_decide_en)
+    "expira_en" -> stringResource(R.string.campo_expira_en)
+    "vence_en" -> stringResource(R.string.campo_vence_en)
+    "actualizado_en" -> stringResource(R.string.campo_actualizado_en)
+    "iniciada_en" -> stringResource(R.string.campo_iniciada_en)
+    "terminada_en" -> stringResource(R.string.campo_terminada_en)
+    "motivo_fallo" -> stringResource(R.string.campo_motivo_fallo)
+    "comentario" -> stringResource(R.string.campo_comentario)
+    "comentario_rechazo" -> stringResource(R.string.campo_comentario_rechazo)
+    "objetivo" -> stringResource(R.string.campo_objetivo)
+    "argumentos" -> stringResource(R.string.campo_argumentos)
+    "resultado" -> stringResource(R.string.campo_resultado)
+    "nivel_merge_sugerido" -> stringResource(R.string.campo_nivel_merge_sugerido)
+    "nivel_deploy_sugerido" -> stringResource(R.string.campo_nivel_deploy_sugerido)
+    else -> k // campo desconocido: se muestra tal como viene
 }
 
 @Composable
@@ -373,7 +435,7 @@ private fun TarjetaFila(card: JsonObject) {
     Caja {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Chip(etiquetaTipoUi(tipo), color = col.acc)
-            Chip(estado, color = colorEstado(estado))
+            Chip(etiquetaEstado(estado), color = colorEstado(estado))
             Spacer(Modifier.weight(1f))
             Icono(Ic.chevron, 18.dp, col.mut)
         }
@@ -415,146 +477,277 @@ private fun BloqueJson(texto: String) {
 }
 
 @Composable
+private fun textoFecha(iso: String?): String {
+    val f = fechaAmigable(iso) ?: return iso ?: "—"
+    val dia = when (f.dia) {
+        DiaRelativo.HOY -> stringResource(R.string.hoy)
+        DiaRelativo.MANANA -> stringResource(R.string.manana)
+        DiaRelativo.AYER -> stringResource(R.string.ayer)
+        DiaRelativo.OTRO -> f.fechaCorta
+    }
+    return "$dia ${f.hora}"
+}
+
+private val REGEX_ISO = Regex("""\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2})?(?:[+-]\d{2}:\d{2}|Z)?""")
+
+/** Reemplaza fechas ISO dentro de textos explicativos del servidor por fechas amigables. */
+@Composable
+private fun textoConFechasLegibles(texto: String): String {
+    if (!REGEX_ISO.containsMatchIn(texto)) return texto
+    val sb = StringBuilder()
+    var ultimo = 0
+    for (m in REGEX_ISO.findAll(texto)) {
+        sb.append(texto, ultimo, m.range.first)
+        sb.append(textoFecha(m.value))
+        ultimo = m.range.last + 1
+    }
+    sb.append(texto, ultimo, texto.length)
+    return sb.toString()
+}
+
+@Composable
+private fun valorCampoUi(clave: String, valor: String): String {
+    val clavesFecha = setOf("desde", "hasta", "vence_en", "expira_en", "creada_en", "decide_en", "actualizado_en", "iniciada_en", "terminada_en")
+    if (clave in clavesFecha && parsearFecha(valor) != null) return textoFecha(valor)
+    if (clave == "adjuntos" || clave == "adjuntar") {
+        if (valor == "true") return stringResource(R.string.booleano_si)
+        if (valor == "false") return stringResource(R.string.booleano_no)
+    }
+    if (clave == "usos_maximos") {
+        return if (valor.isBlank() || valor == "—") stringResource(R.string.sin_tope) else stringResource(R.string.usos_valor, valor)
+    }
+    // Los textos explicativos de permisos traen fechas ISO adentro; se muestran amigables (el JSON técnico las conserva).
+    if (clave == "resumen" || clave == "deja_de_verse") return textoConFechasLegibles(valor)
+    return valor
+}
+
+@Composable
+private fun textoAviso(aviso: AvisoDetalle): String = when (aviso) {
+    AvisoDetalle.TARJETA_DESCONOCIDA -> stringResource(R.string.aviso_tarjeta_desconocida)
+    AvisoDetalle.TARJETA_INCOMPLETA -> stringResource(R.string.aviso_tarjeta_incompleta)
+    AvisoDetalle.CONTENIDO_NO_CARGO -> stringResource(R.string.aviso_contenido_no_cargo)
+    AvisoDetalle.TARJETA_NO_CARGO -> stringResource(R.string.aviso_tarjeta_no_cargo)
+}
+
+@Composable
+private fun FilaDato(etiqueta: String, valor: String, valorPequeno: Boolean = false) {
+    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Txt(etiqueta, tam = 12.5, peso = 700, color = col.mut)
+        Txt(valor, tam = if (valorPequeno) 13.5 else 15.5, color = col.ink)
+    }
+}
+
+@Composable
 private fun PantallaDetalle(id: String, alVolver: () -> Unit) {
     val alcance = rememberCoroutineScope()
-    var tarjeta by remember { mutableStateOf<JsonObject?>(null) }
-    var cargando by remember { mutableStateOf(true) }
-    var errorCarga by remember { mutableStateOf<String?>(null) }
+    var tarjeta by remember { mutableStateOf<JsonObject?>(Nucleo.datos.tarjetas[id]) }
+    var accion by remember { mutableStateOf<JsonObject?>(null) }
+    var errorTarjeta by remember { mutableStateOf(false) }
+    var errorContenido by remember { mutableStateOf(false) }
+    var cargando by remember { mutableStateOf(tarjeta == null) }
     var recarga by remember { mutableIntStateOf(0) }
     var trabajando by remember { mutableStateOf(false) }
     var errorDecision by remember { mutableStateOf<String?>(null) }
     var dialogoRechazo by remember { mutableStateOf(false) }
     var comentario by remember { mutableStateOf("") }
     var errorRechazo by remember { mutableStateOf<String?>(null) }
-    var mostrarJson by remember { mutableStateOf(false) }
+    var mostrarTecnicos by remember { mutableStateOf(false) }
+    var contenidoCompleto by remember { mutableStateOf<Pair<String, String>?>(null) }
 
     LaunchedEffect(id, recarga) {
         cargando = true
-        errorCarga = null
+        errorTarjeta = false
         try {
             tarjeta = Nucleo.traerTarjeta(id)
         } catch (e: Throwable) {
-            errorCarga = Nucleo.mensajeError(e)
+            errorTarjeta = true
+            if (tarjeta == null) tarjeta = Nucleo.datos.tarjetas[id]
         } finally {
             cargando = false
+        }
+        val actual = tarjeta
+        val accionId = actual?.obj("datos")?.txt("accion_id")
+        errorContenido = false
+        accion = null
+        if (accionId != null) {
+            try {
+                accion = Nucleo.traerAccion(accionId)
+            } catch (e: Throwable) {
+                errorContenido = true
+            }
+        }
+    }
+
+    BackHandler(enabled = contenidoCompleto != null) { contenidoCompleto = null }
+
+    val detalle = construirDetalle(tarjeta, accion, errorContenido = errorContenido, errorTarjeta = errorTarjeta)
+    val pendiente = detalle.estado == "pendiente"
+    val habilitado = !trabajando && (detalle.estado == null || pendiente)
+    val tipoUi = tarjeta?.txt("tipo")
+
+    fun aprobar() {
+        alcance.launch {
+            trabajando = true
+            errorDecision = null
+            try {
+                Nucleo.decidir(id, "aprobar", null)
+                alVolver()
+            } catch (e: Throwable) {
+                errorDecision = Nucleo.mensajeError(e)
+                recarga++
+            } finally {
+                trabajando = false
+            }
         }
     }
 
     Column(Modifier.fillMaxSize()) {
         Row(Modifier.fillMaxWidth().padding(start = 6.dp, end = 16.dp, top = 10.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            BotonIcono(Ic.volver, stringResource(R.string.cancelar), toque = alVolver)
-            Txt(stringResource(R.string.detalle_titulo), tam = 20.0, peso = 700)
+            BotonIcono(Ic.volver, stringResource(R.string.cancelar)) {
+                if (contenidoCompleto != null) contenidoCompleto = null else alVolver()
+            }
+            Txt(contenidoCompleto?.first ?: stringResource(R.string.detalle_titulo), tam = 20.0, peso = 700)
         }
-        when {
-            cargando -> Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
-                CircularProgressIndicator(color = col.acc)
-                Spacer(Modifier.height(12.dp))
-                Txt(stringResource(R.string.tarjeta_cargando), color = col.mut)
-            }
-            errorCarga != null -> Column(Modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                Txt(stringResource(R.string.tarjeta_error_carga, errorCarga ?: ""), color = col.danger)
-                BotonGrande(stringResource(R.string.reintentar), Modifier.fillMaxWidth(), principal = false) { recarga++ }
-            }
-            else -> {
-                val card = tarjeta
-                if (card == null) {
-                    Box(Modifier.fillMaxSize(), Alignment.Center) { Txt(stringResource(R.string.tarjeta_error_carga, "?"), color = col.danger) }
-                    return@Column
+
+        Box(Modifier.weight(1f).fillMaxWidth()) {
+            val completo = contenidoCompleto
+            when {
+                completo != null -> {
+                    SelectionContainer {
+                        Column(
+                            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 12.dp)
+                        ) {
+                            Txt(completo.second, tam = 17.0, alto = 1.55)
+                            Spacer(Modifier.height(16.dp))
+                        }
+                    }
                 }
-                val evaluacion = evaluarTarjeta(card)
-                val estado = card.txt("estado").orEmpty()
-                val pendiente = estado == "pendiente"
-                Column(
-                    Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Chip(etiquetaTipoUi(card.txt("tipo")), color = col.acc)
-                        Chip(estado, color = colorEstado(estado))
-                        if (!evaluacion.conocida) Chip("?", color = col.warn)
+                cargando && tarjeta == null -> {
+                    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
+                        CircularProgressIndicator(color = col.acc)
+                        Spacer(Modifier.height(12.dp))
+                        Txt(stringResource(R.string.tarjeta_cargando), color = col.mut)
                     }
-                    Txt(card.txt("titulo").orEmpty(), tam = 21.0, peso = 700)
-                    if (!evaluacion.conocida) {
-                        AvisoCaja(stringResource(R.string.tarjeta_desconocida), col.warn)
-                    }
-                    if (!evaluacion.completa) {
-                        AvisoCaja(stringResource(R.string.tarjeta_incompleta), col.warn)
-                    }
-                    if (!pendiente) {
-                        AvisoCaja(stringResource(R.string.ya_decidida, estado), col.mut)
-                        (card["comentario"] as? JsonPrimitive)?.contentOrNull?.let {
-                            Txt(stringResource(R.string.comentario_rechazo) + ": " + it, color = col.mut, tam = 14.0)
+                }
+                else -> {
+                    Column(
+                        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        detalle.avisos.forEach { aviso -> AvisoCaja(textoAviso(aviso), col.warn) }
+
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Chip(etiquetaTipoUi(tipoUi), color = col.acc)
+                            Chip(etiquetaEstado(detalle.estado), color = colorEstado(detalle.estado.orEmpty()))
                         }
-                    }
+                        Txt(detalle.titulo.ifBlank { id }, tam = 21.0, peso = 700)
+                        if (!pendiente && detalle.estado != null) {
+                            AvisoCaja(stringResource(R.string.ya_decidida, etiquetaEstado(detalle.estado)), col.mut)
+                        }
 
-                    Caja {
-                        Txt(stringResource(R.string.datos_tecnicos), tam = 13.0, peso = 700, color = col.acc)
-                        DatosDinamicos(camposDatos(card.obj("datos")))
-                    }
-
-                    val meta = buildList {
-                        card.txt("entorno_id")?.let { add("entorno_id" to it) }
-                        card.txt("sesion_id")?.let { add("sesion_id" to it) }
-                        card.txt("creada_en")?.let { add("creada_en" to it) }
-                        card.txt("decide_en")?.let { add("decide_en" to it) }
-                        card.txt("expira_en")?.let { add("expira_en" to it) }
-                        card.txt("comentario")?.let { add("comentario" to it) }
-                    }
-                    if (meta.isNotEmpty()) {
                         Caja {
-                            DatosDinamicos(meta, omitir = setOf("estado"))
-                        }
-                    }
-
-                    motivoTexto(card)?.let { motivo ->
-                        Caja(fondo = col.soft, borde = col.acc.copy(alpha = 0.45f)) {
-                            Txt(stringResource(R.string.motivo_asistente), tam = 12.5, peso = 700, color = col.acc)
-                            Txt(motivo, tam = 15.0, color = col.ink)
-                        }
-                    }
-
-                    if (pendiente) {
-                        errorDecision?.let { Txt(it, color = col.danger, tam = 14.5) }
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            BotonGrande(
-                                stringResource(R.string.rechazar),
-                                Modifier.weight(1f),
-                                principal = false,
-                                activo = !trabajando && puedeRechazar(card),
-                            ) {
-                                comentario = ""
-                                errorRechazo = null
-                                dialogoRechazo = true
+                            detalle.operacion?.let { FilaDato(stringResource(R.string.campo_operacion), it) }
+                            detalle.destinatario?.let { FilaDato(stringResource(R.string.campo_destinatario), it) }
+                            detalle.texto?.let { contenido ->
+                                val categoria = categoriaOperacion(detalle.operacion)
+                                val etiquetaContenido = when {
+                                    detalle.claveContenido == "prompt" -> stringResource(R.string.campo_prompt)
+                                    categoria == CategoriaOperacion.CORREO -> stringResource(R.string.campo_contenido)
+                                    detalle.claveContenido != null -> detalle.claveContenido!!
+                                    else -> stringResource(R.string.campo_contenido)
+                                }
+                                FilaDato(etiquetaContenido, contenido.vistaPrevia)
+                                if (contenido.esLargo) {
+                                    val etiquetaBoton = when (contenido.etiquetaBoton) {
+                                        EtiquetaContenido.MAIL_COMPLETO -> stringResource(R.string.ver_mail_completo)
+                                        EtiquetaContenido.CONTENIDO_COMPLETO, null -> stringResource(R.string.ver_contenido_completo)
+                                    }
+                                    val tituloCompleto = if (contenido.etiquetaBoton == EtiquetaContenido.MAIL_COMPLETO) {
+                                        stringResource(R.string.titulo_mail_completo)
+                                    } else {
+                                        stringResource(R.string.titulo_contenido_completo)
+                                    }
+                                    BotonGrande(etiquetaBoton, Modifier.fillMaxWidth(), principal = false) {
+                                        contenidoCompleto = tituloCompleto to contenido.completo
+                                    }
+                                }
                             }
-                            BotonGrande(
-                                if (trabajando) stringResource(R.string.enviando) else stringResource(R.string.aprobar),
-                                Modifier.weight(1f),
-                                principal = true,
-                                activo = !trabajando && puedeAprobar(card),
+                            detalle.adjuntos?.let {
+                                FilaDato(stringResource(R.string.campo_adjuntos), if (it) stringResource(R.string.adjuntos_con) else stringResource(R.string.adjuntos_sin))
+                            }
+                            detalle.campos.forEach { campo ->
+                                FilaDato(etiquetaCampoUi(campo.clave), valorCampoUi(campo.clave, campo.valor))
+                            }
+                        }
+
+                        detalle.motivo?.let { motivo ->
+                            Caja(fondo = col.soft, borde = col.acc.copy(alpha = 0.45f)) {
+                                Txt(stringResource(R.string.motivo_asistente), tam = 12.5, peso = 700, color = col.acc)
+                                Txt(motivo, tam = 15.0, color = col.ink)
+                            }
+                        }
+
+                        detalle.venceEn?.let {
+                            Caja {
+                                FilaDato(stringResource(R.string.campo_vence_en), textoFecha(it))
+                            }
+                        }
+
+                        // IDs, hash y JSON: plegados
+                        Column {
+                            Row(
+                                Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable { mostrarTecnicos = !mostrarTecnicos }
+                                    .padding(vertical = 10.dp, horizontal = 4.dp),
+                                verticalAlignment = Alignment.CenterVertically,
                             ) {
-                                alcance.launch {
-                                    trabajando = true
-                                    errorDecision = null
-                                    try {
-                                        Nucleo.decidir(id, "aprobar", null)
-                                        alVolver()
-                                    } catch (e: Throwable) {
-                                        errorDecision = Nucleo.mensajeError(e)
-                                        recarga++
-                                    } finally {
-                                        trabajando = false
+                                Txt(stringResource(R.string.detalles_tecnicos), Modifier.weight(1f), tam = 15.0, peso = 600, color = col.mut)
+                                Icono(if (mostrarTecnicos) Ic.arriba else Ic.abajo, 20.dp, col.mut)
+                            }
+                            if (mostrarTecnicos) {
+                                Caja {
+                                    detalle.tecnicos.forEach { campo ->
+                                        FilaDato(etiquetaCampoUi(campo.clave), campo.valor, valorPequeno = true)
+                                    }
+                                    detalle.jsonTarjeta?.let {
+                                        Txt(stringResource(R.string.tecnico_json_tarjeta), tam = 12.5, peso = 700, color = col.mut)
+                                        BloqueJson(it)
+                                    }
+                                    detalle.jsonAccion?.let {
+                                        Txt(stringResource(R.string.tecnico_json_accion), tam = 12.5, peso = 700, color = col.mut)
+                                        BloqueJson(it)
                                     }
                                 }
                             }
                         }
+                        errorDecision?.let { Txt(it, color = col.danger, tam = 14.5) }
+                        Spacer(Modifier.height(4.dp))
                     }
-
-                    TextButton(onClick = { mostrarJson = !mostrarJson }) {
-                        Txt(if (mostrarJson) stringResource(R.string.ocultar_json) else stringResource(R.string.ver_json), color = col.acc, peso = 600)
-                    }
-                    if (mostrarJson) BloqueJson(prettyJson(card))
-                    Spacer(Modifier.height(12.dp))
                 }
+            }
+        }
+
+        // Aprobar y Rechazar fijos abajo, siempre visibles
+        Row(
+            Modifier.fillMaxWidth().background(col.bg).padding(horizontal = 16.dp, vertical = 10.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            BotonGrande(
+                stringResource(R.string.rechazar),
+                Modifier.weight(1f),
+                principal = false,
+                activo = habilitado && (detalle.estado == null || detalle.puedeRechazar),
+            ) {
+                comentario = ""
+                errorRechazo = null
+                dialogoRechazo = true
+            }
+            BotonGrande(
+                if (trabajando) stringResource(R.string.enviando) else stringResource(R.string.aprobar),
+                Modifier.weight(1f),
+                principal = true,
+                activo = habilitado && (detalle.estado == null || detalle.puedeAprobar),
+            ) {
+                aprobar()
             }
         }
     }
@@ -692,9 +885,10 @@ private fun PermisoFila(p: JsonObject, alRevocar: () -> Unit) {
         "$usados / ${valorLegible(max)}" + if (restantes != null) " · ${stringResource(R.string.restantes, restantes)}" else ""
     }
     Caja {
+        val estadoPermiso = p.txt("estado_efectivo") ?: p.txt("estado").orEmpty()
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Txt(p.txt("operacion").orEmpty(), Modifier.weight(1f), tam = 17.0, peso = 700)
-            Chip(p.txt("estado_efectivo") ?: p.txt("estado").orEmpty(), color = colorEstado(p.txt("estado_efectivo") ?: p.txt("estado").orEmpty()))
+            Chip(etiquetaEstado(estadoPermiso), color = colorEstado(estadoPermiso))
         }
         p.txt("resumen")?.let { Txt(it, tam = 14.5, color = col.mut) }
         p.obj("alcance")?.let { alcance ->
@@ -751,7 +945,7 @@ private fun AccionFila(a: JsonObject, expandida: Boolean, alTocar: () -> Unit) {
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Txt(a.txt("operacion").orEmpty(), Modifier.weight(1f), tam = 16.5, peso = 700)
-            Chip(estado, color = colorEstado(estado))
+            Chip(etiquetaEstado(estado), color = colorEstado(estado))
         }
         if (incierta) AvisoCaja(stringResource(R.string.resultado_incierto_detalle), col.danger)
         a.txt("resumen")?.let { Txt(it, tam = 14.5, color = col.mut) }

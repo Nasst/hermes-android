@@ -45,6 +45,8 @@ class RedOlimpo(private val base: HttpUrl, private val token: String) {
 
     suspend fun tarjeta(id: String): JsonObject = pedir(pedido(url("v1", "tarjetas", id)).build())
 
+    suspend fun accion(id: String): JsonObject = pedir(pedido(url("v1", "acciones", id)).build())
+
     suspend fun decidir(id: String, decision: String, comentario: String?): JsonObject {
         val cuerpo = buildJsonObject {
             put("decision", decision)

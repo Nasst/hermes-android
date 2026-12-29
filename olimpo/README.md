@@ -8,8 +8,10 @@ Cliente nativo (Kotlin + Jetpack Compose) para Olimpo, el sistema de agentes con
 
 - Conexión con dirección y token de la API administrativa.
 - Tarjetas pendientes en cola, en vivo por SSE (`/v1/eventos` con `desde_seq`), con reconexión y snapshot de resincronización (`/v1/estado`).
-- Detalle de tarjeta con todos los datos técnicos que vengan de la API (sin fijar herramientas, operaciones ni alcances en el código), motivo del asistente aparte y marcado como texto no confiable.
-- Aprobación sólo desde el detalle con la tarjeta completa cargada y visible. Si el tipo es desconocido o faltan campos, se muestran los datos crudos y **no se puede aprobar**. Rechazo con comentario opcional.
+- Detalle de tarjeta con todos los datos que vengan de la API (sin fijar herramientas, operaciones ni alcances en el código), motivo del asistente aparte y marcado como texto no confiable.
+- Detalle pensado para decidir: arriba qué va a hacer, a quién, el contenido, si lleva adjuntos, el motivo del asistente y hasta cuándo vale; IDs, hash y JSON van plegados en **Detalles técnicos**. Fechas amigables («mañana 14:54») y estados en castellano claro; los campos desconocidos se muestran tal como llegan.
+- El contenido se pide completo a `GET /v1/acciones/{id}` (sus `argumentos`): si es corto se ve entero; si es largo se muestran las primeras líneas con un botón **Ver mail completo** (o **Ver contenido completo** si la operación no es de correo) que abre un lector a pantalla completa. **Aprobar** y **Rechazar** quedan fijos abajo, siempre visibles. Rechazo con comentario opcional.
+- **La app informa, no bloquea**: una tarjeta pendiente siempre se puede aprobar, también si el tipo es desconocido, la tarjeta está incompleta o no se pudo cargar el contenido. En esos casos se muestra un aviso claro junto con los datos disponibles y Aprobar sigue habilitado.
 - Permisos vigentes con alcance, vencimiento y usos; se pueden revocar.
 - Acciones con su estado; `resultado_incierto` se destaca con borde y aviso propios.
 - Notificaciones de tarjetas nuevas, también con la app cerrada (servicio en primer plano + SSE). Desde la notificación se puede **Revisar** (abre el detalle) o **Rechazar**; no hay acción para aprobar.
@@ -36,7 +38,7 @@ Chat con varias conversaciones, respuestas en vivo, trabajo del agente plegable 
 
 Requiere JDK 25 y el SDK de Android (ver `local.properties`).
 
-- `./gradlew :olimpo:testDevDebugUnitTest` corre los tests JVM de la lógica pura (parser SSE, modelo, completitud de tarjetas, eventos).
+- `./gradlew :olimpo:testDevDebugUnitTest` corre los tests JVM de la lógica pura (parser SSE, modelo, completitud de tarjetas, eventos, detalle con texto corto/largo, contenido que no carga y tarjeta desconocida — en los cuatro casos Aprobar queda habilitado y en los dos últimos aparece el aviso).
 - `./gradlew :olimpo:assembleDevDebug` compila la variante de desarrollo.
 - `./probar-inalambrico.sh [IP:PUERTO]` (o `.\probar-inalambrico.ps1`) compila, corre los tests e instala por ADB inalámbrico (o en el emulador conectado) el APK `ar.casa.olimpo.dev` **Olimpo dev**, que convive con la estable `ar.casa.olimpo` **Olimpo**.
 
@@ -56,7 +58,7 @@ Desde el emulador la dirección es `http://10.0.2.2:18788`; el token es el de `d
 ### Qué está probado y contra qué
 
 - Tests unitarios JVM con `kotlinx.serialization` puro (`ModeloTest`).
-- En emulador Android 35 contra un clon real de Olimpo en M3 (`--tools-demo`): login, tarjetas en vivo por SSE, aprobación y rechazo con comentario, permiso revocado, acciones con `resultado_incierto` destacado, notificación con la app cerrada, rechazo desde la notificación (sin abrir la app; sin acción de aprobar), reconexión con daemon reiniciado y evento reproducido por `desde_seq`, tarjeta incompleta con Aprobar deshabilitado, token cifrado y ausente de preferencias en claro y de logcat.
+- En emulador Android 35 contra un clon real de Olimpo en M3 (`--tools-demo`): login, tarjetas en vivo por SSE, aprobación y rechazo con comentario, permiso revocado, acciones con `resultado_incierto` destacado, notificación con la app cerrada, rechazo desde la notificación (sin abrir la app; sin acción de aprobar), reconexión con daemon reiniciado y evento reproducido por `desde_seq`, tarjeta incompleta y tarjeta desconocida con aviso y Aprobar habilitado igual, falla al cargar el contenido de la acción con aviso y Aprobar habilitado, detalle de mail largo con lector completo, pago y pedido de permiso, token cifrado y ausente de preferencias en claro y de logcat.
 - **No probado todavía** contra un token de app de Olimpo (no existe) ni contra la API de sesiones (Etapa 2, no existe aún); el servidor de prueba de Etapa 2 se agrega cuando empecemos esa etapa.
 
 ## Publicación (F-Droid)

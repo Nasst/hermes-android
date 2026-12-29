@@ -121,6 +121,8 @@ object Ic {
     const val reloj = "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v5l3 2"
     const val candado = "M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3"
     const val chevron = "M9 6l6 6-6 6"
+    const val abajo = "M6 9l6 6 6-6"
+    const val arriba = "M6 15l6-6 6 6"
     const val check = "M5 12.5l4.5 4.5L19 7.5"
     const val x = "M6 6l12 12M18 6L6 18"
     const val rayo = "M13 2L4 14h7l-1 8 9-12h-7z"

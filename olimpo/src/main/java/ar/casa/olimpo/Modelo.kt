@@ -49,7 +49,9 @@ fun evaluarTarjeta(card: JsonObject): EvaluacionTarjeta {
     return EvaluacionTarjeta(true, completa, if (completa) null else "faltan_campos")
 }
 
-fun puedeAprobar(card: JsonObject): Boolean = card.txt("estado") == "pendiente" && evaluarTarjeta(card).completa
+// Criterio nuevo: es una app personal y el riesgo lo decide Santiago.
+// La app informa con avisos, pero no bloquea: una tarjeta pendiente siempre se puede aprobar.
+fun puedeAprobar(card: JsonObject): Boolean = card.txt("estado") == "pendiente"
 fun puedeRechazar(card: JsonObject): Boolean = card.txt("estado") == "pendiente"
 
 fun motivoTexto(card: JsonObject): String? = card.obj("motivo_asistente")?.txt("texto")?.takeIf { it.isNotBlank() }
@@ -182,3 +184,268 @@ fun debeNotificar(card: JsonObject, notificadas: Set<String>): Boolean {
 }
 
 fun permisoActivo(p: JsonObject): Boolean = p.txt("estado_efectivo") in setOf("vigente", "programado")
+
+// ---- Detalle de tarjeta: contenido, orden, avisos y texto completo
+
+enum class CategoriaOperacion { CORREO, PAGO, OTRA }
+
+fun categoriaOperacion(operacion: String?): CategoriaOperacion {
+    val op = operacion.orEmpty().lowercase()
+    return when {
+        "mail" in op || "correo" in op || "email" in op -> CategoriaOperacion.CORREO
+        "pagar" in op || "pago" in op || "payment" in op || "cobrar" in op -> CategoriaOperacion.PAGO
+        else -> CategoriaOperacion.OTRA
+    }
+}
+
+enum class EtiquetaContenido { MAIL_COMPLETO, CONTENIDO_COMPLETO }
+
+data class TextoContenido(
+    val completo: String,
+    val vistaPrevia: String,
+    val esLargo: Boolean,
+    val etiquetaBoton: EtiquetaContenido?,
+)
+
+const val TEXTO_LARGO_CHARS = 180
+const val TEXTO_LARGO_LINEAS = 3
+
+/** Si el texto es corto se muestra entero; si es largo, las primeras líneas y un botón para leerlo completo. */
+fun prepararTexto(completo: String?, esCorreo: Boolean): TextoContenido? {
+    val texto = completo?.trim().orEmpty()
+    if (texto.isEmpty()) return null
+    val lineas = texto.lines()
+    val esLargo = texto.length > TEXTO_LARGO_CHARS || lineas.size > TEXTO_LARGO_LINEAS
+    val vista = if (!esLargo) {
+        texto
+    } else if (lineas.size > TEXTO_LARGO_LINEAS) {
+        lineas.take(TEXTO_LARGO_LINEAS).joinToString("\n").trimEnd() + "\n…"
+    } else {
+        texto.take(TEXTO_LARGO_CHARS).trimEnd() + "…"
+    }
+    val etiqueta = if (!esLargo) null else if (esCorreo) EtiquetaContenido.MAIL_COMPLETO else EtiquetaContenido.CONTENIDO_COMPLETO
+    return TextoContenido(texto, vista, esLargo, etiqueta)
+}
+
+data class CampoLegible(val clave: String, val valor: String)
+
+enum class AvisoDetalle { TARJETA_DESCONOCIDA, TARJETA_INCOMPLETA, CONTENIDO_NO_CARGO, TARJETA_NO_CARGO }
+
+data class DetalleModelo(
+    val conocida: Boolean,
+    val completa: Boolean,
+    val avisos: List<AvisoDetalle>,
+    val puedeAprobar: Boolean,
+    val puedeRechazar: Boolean,
+    val titulo: String,
+    val tipo: TipoTarjeta,
+    val estado: String?,
+    val operacion: String?,
+    val destinatario: String?,
+    val texto: TextoContenido?,
+    val claveContenido: String?,
+    val adjuntos: Boolean?,
+    val campos: List<CampoLegible>,
+    val motivo: String?,
+    val venceEn: String?,
+    val tecnicos: List<CampoLegible>,
+    val jsonTarjeta: String?,
+    val jsonAccion: String?,
+)
+
+private fun camposExtra(obj: JsonObject?, excluir: Set<String>): List<CampoLegible> =
+    obj?.entries?.filter { it.key !in excluir }?.map { (k, v) -> CampoLegible(k, valorLegible(v)) }.orEmpty()
+
+private fun primerTexto(args: JsonObject, claves: List<String>): Pair<String, String>? {
+    for (k in claves) {
+        val p = args[k] as? JsonPrimitive ?: continue
+        if (p.isString && p.content.isNotBlank()) return k to p.content
+    }
+    return null
+}
+
+private fun textoMasLargo(args: JsonObject): Pair<String, String>? =
+    args.entries.mapNotNull { (k, v) ->
+        val p = v as? JsonPrimitive
+        if (p != null && p.isString && p.content.isNotBlank()) k to p.content else null
+    }.maxByOrNull { it.second.length }
+
+fun construirDetalle(
+    card: JsonObject?,
+    accion: JsonObject? = null,
+    errorContenido: Boolean = false,
+    errorTarjeta: Boolean = false,
+): DetalleModelo {
+    val avisos = mutableListOf<AvisoDetalle>()
+    if (card == null) {
+        avisos += AvisoDetalle.TARJETA_NO_CARGO
+        if (errorContenido) avisos += AvisoDetalle.CONTENIDO_NO_CARGO
+        return DetalleModelo(
+            conocida = false, completa = false, avisos = avisos,
+            puedeAprobar = true, puedeRechazar = true,
+            titulo = "", tipo = TipoTarjeta.DESCONOCIDO, estado = null, operacion = null,
+            destinatario = null, texto = null, claveContenido = null, adjuntos = null,
+            campos = emptyList(), motivo = null, venceEn = null, tecnicos = emptyList(),
+            jsonTarjeta = null, jsonAccion = accion?.let(::prettyJson),
+        )
+    }
+    val evaluacion = evaluarTarjeta(card)
+    if (!evaluacion.conocida) avisos += AvisoDetalle.TARJETA_DESCONOCIDA
+    else if (!evaluacion.completa) avisos += AvisoDetalle.TARJETA_INCOMPLETA
+    if (errorTarjeta) avisos += AvisoDetalle.TARJETA_NO_CARGO
+    if (errorContenido) avisos += AvisoDetalle.CONTENIDO_NO_CARGO
+
+    val tipo = tipoTarjeta(card)
+    val datos = card.obj("datos")
+    val estado = card.txt("estado")
+    val campos = mutableListOf<CampoLegible>()
+    val tecnicos = mutableListOf<CampoLegible>()
+    for ((k, v) in card) {
+        if (k !in setOf("datos", "motivo_asistente", "titulo")) tecnicos += CampoLegible(k, valorLegible(v))
+    }
+    var operacion: String? = null
+    var destinatario: String? = null
+    var adjuntos: Boolean? = null
+    var texto: TextoContenido? = null
+    var claveContenido: String? = null
+    var venceEn: String? = null
+
+    when (tipo) {
+        TipoTarjeta.ACCIONES -> {
+            operacion = datos?.txt("operacion") ?: accion?.txt("operacion")
+            val cat = categoriaOperacion(operacion)
+            val args = accion?.obj("argumentos")
+            val objetivo = accion?.obj("objetivo") ?: datos?.obj("objetivo")
+            destinatario = objetivo?.txt("remitente") ?: args?.txt("destinatario") ?: args?.txt("remitente")
+            adjuntos = objetivo?.get("adjuntos")?.jsonPrimitive?.booleanOrNull
+                ?: args?.get("adjuntar")?.jsonPrimitive?.booleanOrNull
+                ?: args?.get("adjuntos")?.jsonPrimitive?.booleanOrNull
+            venceEn = accion?.txt("vence_en") ?: datos?.txt("vence_en") ?: card.txt("expira_en")
+            var parContenido: Pair<String, String>? = null
+            if (args != null) {
+                if (cat == CategoriaOperacion.CORREO) {
+                    parContenido = primerTexto(args, listOf("respuesta", "cuerpo", "texto", "mensaje", "contenido"))
+                }
+                if (parContenido == null) {
+                    val largo = textoMasLargo(args)
+                    val esLargo = largo != null && (largo.second.length > TEXTO_LARGO_CHARS || largo.second.lines().size > TEXTO_LARGO_LINEAS)
+                    if (esLargo) parContenido = largo
+                }
+                if (parContenido != null) {
+                    claveContenido = parContenido.first
+                    texto = prepararTexto(parContenido.second, esCorreo = cat == CategoriaOperacion.CORREO)
+                }
+                val usadas = setOfNotNull(claveContenido, "destinatario", "remitente", "adjuntar", "adjuntos", "mail_id")
+                campos += camposExtra(args, usadas)
+            }
+            if (texto == null) {
+                val resumen = datos?.txt("resumen") ?: accion?.txt("resumen")
+                if (!resumen.isNullOrBlank() && campos.none { it.clave == "resumen" }) {
+                    campos.add(0, CampoLegible("resumen", resumen))
+                }
+            }
+            datos?.txt("accion_id")?.let { tecnicos.add(0, CampoLegible("accion_id", it)) }
+            (objetivo?.txt("mail_id") ?: args?.txt("mail_id") ?: datos?.txt("mail_id"))?.let {
+                tecnicos.add(CampoLegible("mail_id", it))
+            }
+            tecnicos.addAll(camposExtra(objetivo, emptySet()))
+            accion?.txt("huella")?.let { tecnicos.add(CampoLegible("huella", it)) }
+        }
+        TipoTarjeta.PERMISO -> {
+            operacion = datos?.txt("operacion")
+            venceEn = card.txt("expira_en") ?: datos?.txt("hasta")
+            datos?.txt("resumen")?.let { campos += CampoLegible("resumen", it) }
+            datos?.obj("alcance")?.entries?.forEach { (k, v) -> campos += CampoLegible(k, valorLegible(v)) }
+            if (datos != null && datos.containsKey("usos_maximos")) {
+                val usos = datos["usos_maximos"]
+                val valor = if (usos == null || usos is JsonNull) "" else valorLegible(usos)
+                campos += CampoLegible("usos_maximos", valor)
+            }
+            datos?.txt("desde")?.let { campos += CampoLegible("desde", it) }
+            datos?.txt("hasta")?.let { campos += CampoLegible("hasta", it) }
+            datos?.txt("deja_de_verse")?.let { campos += CampoLegible("deja_de_verse", it) }
+            val conocidos = setOf(
+                "operacion", "alcance", "usos_maximos", "desde", "hasta", "deja_de_verse",
+                "resumen", "limites_aceptados", "origen_solicitud", "dominio", "motivo_duda", "categoria",
+            )
+            campos += camposExtra(datos, conocidos)
+        }
+        TipoTarjeta.ENTORNO -> {
+            venceEn = card.txt("expira_en")
+            datos?.txt("tipo_agente")?.let { campos += CampoLegible("tipo_agente", it) }
+            datos?.txt("prompt")?.let {
+                texto = prepararTexto(it, esCorreo = false)
+                claveContenido = "prompt"
+            }
+            campos += camposExtra(datos, setOf("tipo_agente", "prompt"))
+        }
+        TipoTarjeta.DESCONOCIDO -> {
+            operacion = datos?.txt("operacion")
+            val largo = datos?.let(::textoMasLargo)
+            val esLargo = largo != null && (largo.second.length > TEXTO_LARGO_CHARS || largo.second.lines().size > TEXTO_LARGO_LINEAS)
+            if (largo != null && esLargo) {
+                claveContenido = largo.first
+                texto = prepararTexto(largo.second, esCorreo = categoriaOperacion(operacion) == CategoriaOperacion.CORREO)
+            }
+            campos += camposExtra(datos, setOfNotNull(claveContenido))
+            venceEn = card.txt("expira_en") ?: datos?.txt("vence_en")
+        }
+    }
+
+    return DetalleModelo(
+        conocida = evaluacion.conocida,
+        completa = evaluacion.completa,
+        avisos = avisos,
+        puedeAprobar = puedeAprobar(card),
+        puedeRechazar = puedeRechazar(card),
+        titulo = card.txt("titulo").orEmpty(),
+        tipo = tipo,
+        estado = estado,
+        operacion = operacion,
+        destinatario = destinatario,
+        texto = texto,
+        claveContenido = claveContenido,
+        adjuntos = adjuntos,
+        campos = campos,
+        motivo = motivoTexto(card),
+        venceEn = venceEn,
+        tecnicos = tecnicos,
+        jsonTarjeta = prettyJson(card),
+        jsonAccion = accion?.let(::prettyJson),
+    )
+}
+
+// ---- Fechas amigables
+
+enum class DiaRelativo { HOY, MANANA, AYER, OTRO }
+data class FechaAmigable(val dia: DiaRelativo, val hora: String, val fechaCorta: String)
+
+fun parsearFecha(iso: String?): java.time.Instant? {
+    if (iso.isNullOrBlank()) return null
+    return runCatching { java.time.OffsetDateTime.parse(iso).toInstant() }.getOrNull()
+        ?: runCatching { java.time.Instant.parse(iso) }.getOrNull()
+        ?: runCatching { java.time.ZonedDateTime.parse(iso).toInstant() }.getOrNull()
+}
+
+fun fechaAmigable(
+    iso: String?,
+    ahora: java.time.Instant = java.time.Instant.now(),
+    zona: java.time.ZoneId = java.time.ZoneId.systemDefault(),
+    locale: java.util.Locale = java.util.Locale.getDefault(),
+): FechaAmigable? {
+    val instante = parsearFecha(iso) ?: return null
+    val zdt = instante.atZone(zona)
+    val hoy = ahora.atZone(zona).toLocalDate()
+    val dia = zdt.toLocalDate()
+    val dif = java.time.temporal.ChronoUnit.DAYS.between(hoy, dia)
+    val rel = when (dif) {
+        0L -> DiaRelativo.HOY
+        1L -> DiaRelativo.MANANA
+        -1L -> DiaRelativo.AYER
+        else -> DiaRelativo.OTRO
+    }
+    val hora = java.time.format.DateTimeFormatter.ofPattern("HH:mm", locale).format(zdt)
+    val patron = if (zdt.year == hoy.year) "d MMM" else "d MMM yyyy"
+    val fecha = java.time.format.DateTimeFormatter.ofPattern(patron, locale).format(zdt)
+    return FechaAmigable(rel, hora, fecha)
+}

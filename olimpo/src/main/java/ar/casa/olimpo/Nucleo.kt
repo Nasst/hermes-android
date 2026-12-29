@@ -309,6 +309,13 @@ object Nucleo {
         return card
     }
 
+    suspend fun traerAccion(id: String): JsonObject {
+        val r = red ?: throw RedCaida("sin conexión")
+        val accion = r.accion(id)
+        datos = datos.copy(acciones = datos.acciones + (id to accion))
+        return accion
+    }
+
     suspend fun decidir(id: String, decision: String, comentario: String? = null): JsonObject {
         val r = red ?: throw RedCaida("sin conexión")
         val card = r.decidir(id, decision, comentario)
