@@ -393,9 +393,7 @@ object Nucleo {
     }
 
     suspend fun memoria(): List<JsonObject> = (red ?: throw RedCaida("sin conexión")).memoria()
-    suspend fun nota(nombre: String): List<JsonObject> = (red ?: throw RedCaida("sin conexión")).nota(nombre)
-    suspend fun borrarNota(nombre: String) = (red ?: throw RedCaida("sin conexión")).borrarNota(nombre)
-    suspend fun restaurarNota(nombre: String, version: Long) = (red ?: throw RedCaida("sin conexión")).restaurarNota(nombre, version)
+    suspend fun olvidar(hecho: String) = (red ?: throw RedCaida("sin conexión")).olvidar(hecho)
 
     /** Trae lo nuevo de la conversación. Si ya se está trayendo, lo repite al terminar. */
     private fun refrescarChat() {

@@ -68,15 +68,8 @@ class RedOlimpo(private val base: HttpUrl, private val token: String) {
     suspend fun memoria(): List<JsonObject> =
         (pedirElemento(pedido(url("v1", "memoria")).build()) as? JsonArray).orEmpty().filterIsInstance<JsonObject>()
 
-    suspend fun nota(nombre: String): List<JsonObject> = pedir(pedido(url("v1", "memoria", nombre)).build()).lista("versiones")
-
-    suspend fun borrarNota(nombre: String) {
-        pedir(pedido(url("v1", "memoria", nombre)).delete().build())
-    }
-
-    suspend fun restaurarNota(nombre: String, version: Long) {
-        val cuerpo = buildJsonObject { put("version", version) }
-        pedir(pedido(url("v1", "memoria", nombre, "restaurar")).post(cuerpo.toString().toRequestBody(JSON_MEDIA)).build())
+    suspend fun olvidar(hecho: String) {
+        pedir(pedido(url("v1", "memoria", hecho)).delete().build())
     }
 
     suspend fun abortar(sesion: String): JsonObject =

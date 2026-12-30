@@ -199,8 +199,7 @@ private fun FilaPaso(paso: PasoChat) {
             "mail_leer" -> stringResource(Res.string.paso_mail_leer)
             "preparar_respuesta" -> stringResource(Res.string.paso_preparar_respuesta)
             "memoria_guardar" -> stringResource(Res.string.paso_memoria_guardar)
-            "memoria_leer" -> stringResource(Res.string.paso_memoria_leer)
-            "memoria_borrar" -> stringResource(Res.string.paso_memoria_borrar)
+            "memoria_buscar" -> stringResource(Res.string.paso_memoria_buscar)
             "charlas_buscar" -> stringResource(Res.string.paso_charlas_buscar)
             else -> paso.nombre // una herramienta nueva se muestra con su nombre
         }
