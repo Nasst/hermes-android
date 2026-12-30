@@ -405,6 +405,11 @@ object Nucleo {
     suspend fun memoria(): List<JsonObject> = (red ?: throw RedCaida("sin conexión")).memoria()
     suspend fun olvidar(hecho: String) = (red ?: throw RedCaida("sin conexión")).olvidar(hecho)
 
+    suspend fun prenderAgenda(que: String, valor: Boolean) {
+        val agenda = estadoAgenda((red ?: throw RedCaida("sin conexión")).prenderAgenda(que, valor))
+        datos = datos.copy(agenda = agenda)
+    }
+
     /** Trae lo nuevo de la conversación. Si ya se está trayendo, lo repite al terminar. */
     private fun refrescarChat() {
         chatCambio = true
@@ -538,9 +543,20 @@ object Nucleo {
         return true
     }
 
-    suspend fun borrarSecreto(nombre: String): Boolean {
+    suspend fun borrarSecreto(nombre: String): Boolean = borrarSecretos(listOf(nombre))
+
+    /** Varios que van juntos, con una sola confirmación. */
+    suspend fun guardarSecretos(valores: Map<String, String>): Boolean {
         if (!plataforma.confirmarIdentidad()) return false
-        (red ?: throw RedCaida("sin conexión")).borrarSecreto(nombre)
+        val r = red ?: throw RedCaida("sin conexión")
+        valores.forEach { (nombre, valor) -> r.guardarSecreto(nombre, valor, "") }
+        return true
+    }
+
+    suspend fun borrarSecretos(nombres: List<String>): Boolean {
+        if (!plataforma.confirmarIdentidad()) return false
+        val r = red ?: throw RedCaida("sin conexión")
+        nombres.forEach { r.borrarSecreto(it) }
         return true
     }
 

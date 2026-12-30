@@ -266,6 +266,12 @@ private fun FilaPaso(paso: PasoChat) {
             "memoria_guardar" -> stringResource(Res.string.paso_memoria_guardar)
             "memoria_buscar" -> stringResource(Res.string.paso_memoria_buscar)
             "charlas_buscar" -> stringResource(Res.string.paso_charlas_buscar)
+            "agenda_ver" -> stringResource(Res.string.paso_agenda_ver)
+            "agenda_guardar" -> stringResource(Res.string.paso_agenda_guardar)
+            "tareas_ver" -> stringResource(Res.string.paso_tareas_ver)
+            "tareas_guardar" -> stringResource(Res.string.paso_tareas_guardar)
+            "agenda_borrar" -> stringResource(Res.string.paso_agenda_borrar)
+            "agenda_deshacer" -> stringResource(Res.string.paso_agenda_deshacer)
             else -> paso.nombre // una herramienta nueva se muestra con su nombre
         }
         Txt(listOfNotNull(nombre, paso.detalle?.replace('\n', ' ')).joinToString(" · "), tam = 14.0, color = col.mut, lineas = 1)

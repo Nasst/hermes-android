@@ -289,4 +289,23 @@
     <string name="campo_asunto">Asunto</string>
     <string name="campo_atencion">Atención</string>
     <string name="paso_preparar_mail">Preparar mail</string>
+    <string name="secreto_agenda_clave">Clave del calendario y las tareas</string>
+    <string name="secreto_agenda_clave_para">Opcional: para ver tu calendario y tus tareas en otras apps</string>
+    <string name="secreto_agenda_clave_ayuda">Inventá una larga y usá la misma en las apps de calendario y tareas que conectes. Si la cambiás, cambiala también ahí.</string>
+    <string name="agenda">Calendario y tareas</string>
+    <string name="agenda_ayuda">Lo que prendas lo puede usar el asistente: ver, anotar, cambiar y borrar sin pedirte permiso. Todo se puede deshacer. Conviene prenderlo recién cuando lo veas en una app de calendario o de tareas.</string>
+    <string name="agenda_calendario">Calendario</string>
+    <string name="agenda_tareas">Tareas</string>
+    <string name="agenda_no_hay">Este Olimpo no tiene calendario ni tareas.</string>
+    <string name="agenda_sin_clave">Para conectar tus apps, primero cargá la clave del calendario y las tareas en Secretos.</string>
+    <string name="agenda_con_clave">La clave ya está cargada: conectá tus apps con el usuario «%1$s» y esa clave.</string>
+    <string name="secreto_mail">Mail</string>
+    <string name="secreto_mail_incompleto">Falta: %1$s</string>
+    <string name="secreto_mail_vacio">Lo que dejes vacío queda como está.</string>
+    <string name="paso_agenda_ver">Ver el calendario</string>
+    <string name="paso_agenda_guardar">Anotar en el calendario</string>
+    <string name="paso_tareas_ver">Ver las tareas</string>
+    <string name="paso_tareas_guardar">Anotar tareas</string>
+    <string name="paso_agenda_borrar">Borrar del calendario o las tareas</string>
+    <string name="paso_agenda_deshacer">Deshacer un cambio</string>
 </resources>

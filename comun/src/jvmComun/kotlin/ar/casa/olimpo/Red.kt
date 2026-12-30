@@ -86,6 +86,9 @@ class RedOlimpo(private val base: HttpUrl, private val token: String) {
         pedir(pedido(url("v1", "memoria", hecho)).delete().build())
     }
 
+    suspend fun prenderAgenda(que: String, valor: Boolean): JsonObject =
+        pedir(pedido(url("v1", "agenda")).put(buildJsonObject { put(que, valor) }.toString().toRequestBody(JSON_MEDIA)).build())
+
     suspend fun abortar(sesion: String): JsonObject =
         pedir(pedido(url("v1", "sesiones", sesion, "abortar")).post("{}".toRequestBody(JSON_MEDIA)).build())
 

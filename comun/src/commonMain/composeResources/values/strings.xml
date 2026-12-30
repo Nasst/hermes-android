@@ -289,4 +289,23 @@
     <string name="campo_asunto">Subject</string>
     <string name="campo_atencion">Heads up</string>
     <string name="paso_preparar_mail">Draft email</string>
+    <string name="secreto_agenda_clave">Calendar and tasks password</string>
+    <string name="secreto_agenda_clave_para">Optional: to see your calendar and tasks in other apps</string>
+    <string name="secreto_agenda_clave_ayuda">Make up a long one and use the same in the calendar and tasks apps you connect. If you change it, change it there too.</string>
+    <string name="agenda">Calendar and tasks</string>
+    <string name="agenda_ayuda">The assistant can use whatever you turn on: view, add, change and delete without asking you. Everything can be undone. Best turned on once you can see it in a calendar or tasks app.</string>
+    <string name="agenda_calendario">Calendar</string>
+    <string name="agenda_tareas">Tasks</string>
+    <string name="agenda_no_hay">This Olimpo has no calendar or tasks.</string>
+    <string name="agenda_sin_clave">To connect your apps, first set the calendar and tasks password in Secrets.</string>
+    <string name="agenda_con_clave">The password is set: connect your apps with the user «%1$s» and that password.</string>
+    <string name="secreto_mail">Email</string>
+    <string name="secreto_mail_incompleto">Missing: %1$s</string>
+    <string name="secreto_mail_vacio">Anything left empty stays as it is.</string>
+    <string name="paso_agenda_ver">View the calendar</string>
+    <string name="paso_agenda_guardar">Add to the calendar</string>
+    <string name="paso_tareas_ver">View tasks</string>
+    <string name="paso_tareas_guardar">Add tasks</string>
+    <string name="paso_agenda_borrar">Delete from calendar or tasks</string>
+    <string name="paso_agenda_deshacer">Undo a change</string>
 </resources>
