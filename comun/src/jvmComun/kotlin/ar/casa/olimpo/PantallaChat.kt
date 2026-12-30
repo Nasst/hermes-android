@@ -13,6 +13,7 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -28,6 +29,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 @Composable
@@ -38,6 +40,7 @@ fun PantallaChat(borrador: String, alEscribir: (String) -> Unit, alAbrirTarjeta:
     var cortando by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     val items = remember(chat) { chat?.let(::itemsChat).orEmpty().asReversed() }
+    val marcas = chat?.let { marcasVisibles(it, Nucleo.marcasPendientes) }
     val lista = remember(chat?.sesionId) { LazyListState() }
     LaunchedEffect(items.firstOrNull()?.clave) { if (lista.firstVisibleItemIndex <= 2) lista.scrollToItem(0) }
     LaunchedEffect(chat?.respondiendo) { if (chat?.respondiendo != true) cortando = false }
@@ -55,7 +58,7 @@ fun PantallaChat(borrador: String, alEscribir: (String) -> Unit, alAbrirTarjeta:
                     Modifier.fillMaxSize(), state = lista, reverseLayout = true,
                     contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
-                ) { items(items, key = { it.clave }) { FilaChat(it) } }
+                ) { items(items, key = { it.clave }) { FilaChat(it, marcas) } }
             }
         }
         Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -157,7 +160,7 @@ fun Pendiente(icono: String, texto: String, toque: () -> Unit) = Row(
 }
 
 @Composable
-private fun FilaChat(item: ItemChat) {
+private fun FilaChat(item: ItemChat, marcas: Map<String, Marca>?) {
     when (item) {
         is ItemChat.Mio -> Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.End) {
             SelectionContainer {
@@ -169,13 +172,74 @@ private fun FilaChat(item: ItemChat) {
             }
             if (item.enCamino) Txt(stringResource(Res.string.chat_en_camino), Modifier.padding(top = 3.dp, end = 6.dp), tam = 12.5, color = col.mut)
         }
-        is ItemChat.Suyo -> SelectionContainer { MarkdownVista(item.texto) }
+        is ItemChat.Suyo -> Column {
+            SelectionContainer { MarkdownVista(item.texto) }
+            if (marcas != null) Bandera(marcas[item.clave]) { Nucleo.marcar(item.clave, it) }
+        }
         is ItemChat.Pasos -> Column(verticalArrangement = Arrangement.spacedBy(6.dp)) { item.pasos.forEach { FilaPaso(it) } }
         is ItemChat.Aviso -> Nota(stringResource(Res.string.chat_aviso))
         is ItemChat.Corte -> Nota(stringResource(Res.string.chat_cortada))
         is ItemChat.Resumen -> Nota(stringResource(Res.string.chat_resumida))
     }
 }
+
+private const val OPCIONES_MS = 6_000L
+
+/** Un toque deja la marca; lo demás es opcional y se va solo. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun Bandera(marca: Marca?, alMarcar: (Marca?) -> Unit) {
+    var opciones by rememberSaveable { mutableStateOf(false) }
+    var seVan by rememberSaveable { mutableStateOf(false) }
+    var comentario by rememberSaveable { mutableStateOf<String?>(null) }
+    LaunchedEffect(opciones, seVan, comentario == null, marca) {
+        if (opciones && seVan && comentario == null) {
+            delay(OPCIONES_MS)
+            opciones = false
+        }
+    }
+    val cerrar = { opciones = false; comentario = null }
+    BotonIcono(
+        Ic.bandera, stringResource(if (marca == null) Res.string.marca_poner else Res.string.marca_puesta),
+        Modifier.offset(x = (-12).dp), color = if (marca == null) col.mut.copy(alpha = 0.6f) else col.acc, tam = 40.dp, dibujo = 17.dp,
+    ) {
+        if (marca == null) {
+            alMarcar(Marca())
+            seVan = true
+            opciones = true
+        } else if (opciones) cerrar() else {
+            seVan = false
+            opciones = true
+        }
+    }
+    if (!opciones || marca == null) return
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        listOf(
+            "entendio_mal" to Res.string.marca_entendio_mal,
+            "esta_mal" to Res.string.marca_esta_mal,
+            "no_sirvio" to Res.string.marca_no_sirvio,
+        ).forEach { (motivo, texto) ->
+            OpcionMarca(stringResource(texto), marca.motivo == motivo) { alMarcar(marca.copy(motivo = motivo)) }
+        }
+        OpcionMarca(stringResource(Res.string.marca_comentar), !marca.comentario.isNullOrEmpty()) { comentario = marca.comentario.orEmpty() }
+        OpcionMarca(stringResource(Res.string.marca_sacar), false) { cerrar(); alMarcar(null) }
+    }
+    comentario?.let { texto ->
+        Campo(texto, { comentario = it.take(4000) }, stringResource(Res.string.marca_comentario), Modifier.padding(top = 10.dp), lineas = 2)
+        BotonGrande(stringResource(Res.string.marca_guardar), Modifier.fillMaxWidth().padding(top = 8.dp)) {
+            alMarcar(marca.copy(comentario = texto.trim()))
+            cerrar()
+        }
+    }
+}
+
+@Composable
+private fun OpcionMarca(texto: String, elegida: Boolean, toque: () -> Unit) = Box(
+    Modifier.heightIn(min = 40.dp).clip(RoundedCornerShape(12.dp)).background(col.soft)
+        .border(1.dp, if (elegida) col.acc else col.line, RoundedCornerShape(12.dp))
+        .clickable(onClick = toque).padding(horizontal = 14.dp, vertical = 9.dp),
+    Alignment.Center,
+) { Txt(texto, tam = 14.5, peso = 600, color = if (elegida) col.acc else col.ink, lineas = 1) }
 
 @Composable
 private fun Nota(texto: String) = Box(Modifier.fillMaxWidth(), Alignment.Center) { Txt(texto, tam = 13.0, color = col.mut) }

@@ -12,6 +12,8 @@ data class ChatDatos(
     val pendientes: List<JsonObject> = emptyList(),
     val estadoCabeza: String = "idle",
     val detalleCabeza: String? = null,
+    /** Por entrada. Nulo: ese Olimpo todavía no guarda marcas. */
+    val marcas: Map<String, Marca>? = null,
 ) {
     val ultimoSeq: Long get() = entries.lastOrNull()?.seq() ?: 0L
 
@@ -60,8 +62,47 @@ fun sumarSesion(antes: ChatDatos?, vista: JsonObject): ChatDatos {
         pendientes = vista.lista("pendientes"),
         estadoCabeza = cabeza?.txt("estado") ?: "idle",
         detalleCabeza = cabeza?.txt("detalle"),
+        marcas = (vista["marcas"] as? JsonArray)?.filterIsInstance<JsonObject>()
+            ?.mapNotNull { m -> m.txt("entry_id")?.let { it to Marca(m.txt("motivo"), m.txt("comentario")) } }?.toMap(),
     )
 }
+
+/** «Esto no estuvo bien»: queda anotado para revisarlo después. El asistente no se entera. */
+data class Marca(val motivo: String? = null, val comentario: String? = null)
+
+/** Una marca que Olimpo todavía no recibió. Sin `marca`, hay que sacarla. */
+data class MarcaPendiente(val sesion: String, val entry: String, val marca: Marca?)
+
+/** De cada respuesta vale sólo lo último que se tocó. */
+fun sumarPendiente(cola: List<MarcaPendiente>, nueva: MarcaPendiente): List<MarcaPendiente> =
+    cola.filterNot { it.sesion == nueva.sesion && it.entry == nueva.entry } + nueva
+
+/** Lo que se muestra: lo que sabe Olimpo más lo que falta mandarle. */
+fun marcasVisibles(chat: ChatDatos, cola: List<MarcaPendiente>): Map<String, Marca>? =
+    chat.marcas?.let { cola.filter { p -> p.sesion == chat.sesionId }.fold(it, ::aplicarMarca) }
+
+fun aplicarMarca(marcas: Map<String, Marca>, p: MarcaPendiente): Map<String, Marca> =
+    if (p.marca == null) marcas - p.entry else marcas + (p.entry to p.marca)
+
+fun marcasATexto(cola: List<MarcaPendiente>): String? = cola.takeIf { it.isNotEmpty() }?.let {
+    buildJsonArray {
+        it.forEach { p ->
+            addJsonObject {
+                put("sesion", p.sesion)
+                put("entry", p.entry)
+                put("sacar", p.marca == null)
+                put("motivo", p.marca?.motivo)
+                put("comentario", p.marca?.comentario)
+            }
+        }
+    }.toString()
+}
+
+fun marcasDeTexto(texto: String?): List<MarcaPendiente> =
+    (runCatching { Json.parseToJsonElement(texto.orEmpty()) }.getOrNull() as? JsonArray).orEmpty().filterIsInstance<JsonObject>().mapNotNull {
+        val sacar = (it["sacar"] as? JsonPrimitive)?.booleanOrNull == true
+        MarcaPendiente(it.txt("sesion") ?: return@mapNotNull null, it.txt("entry") ?: return@mapNotNull null, if (sacar) null else Marca(it.txt("motivo"), it.txt("comentario")))
+    }
 
 enum class EstadoPaso { EN_CURSO, LISTO, ESPERA, FALLO }
 data class PasoChat(val nombre: String, val detalle: String?, val estado: EstadoPaso)

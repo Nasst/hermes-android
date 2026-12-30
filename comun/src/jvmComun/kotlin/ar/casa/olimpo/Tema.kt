@@ -137,6 +137,7 @@ object Ic {
     const val check = "M5 12.5l4.5 4.5L19 7.5"
     const val x = "M6 6l12 12M18 6L6 18"
     const val rayo = "M13 2L4 14h7l-1 8 9-12h-7z"
+    const val bandera = "M6 21V4h12l-3 4.5L18 13H6"
     const val escudo = "M12 3l7.5 3v5.5c0 4.5-3 8-7.5 9.5-4.5-1.5-7.5-5-7.5-9.5V6z"
 }
 
@@ -145,12 +146,12 @@ fun Icono(d: String, tam: Dp = 24.dp, color: Color = col.ink, grosor: Float = 1.
     Icon(iconoTrazo(d, grosor), desc, Modifier.size(tam), color)
 
 @Composable
-fun BotonIcono(d: String, etiqueta: String, m: Modifier = Modifier, color: Color = col.ink, tam: Dp = 44.dp, toque: () -> Unit) =
+fun BotonIcono(d: String, etiqueta: String, m: Modifier = Modifier, color: Color = col.ink, tam: Dp = 44.dp, dibujo: Dp = 22.dp, toque: () -> Unit) =
     Box(
         m.size(tam).clip(RoundedCornerShape(50)).clickable(onClick = toque)
             .semantics { contentDescription = etiqueta; role = Role.Button },
         Alignment.Center,
-    ) { Icono(d, 22.dp, color) }
+    ) { Icono(d, dibujo, color) }
 
 @Composable
 fun BotonGrande(
