@@ -7,7 +7,7 @@ import java.io.File
 import java.util.UUID
 import kotlin.math.sqrt
 
-/** Graba voz en M4A. El nombre del archivo es el que espera Hermes para transcribirlo. */
+/** Graba voz en M4A. Por el nombre del archivo, el chat lo muestra como mensaje de voz. */
 class Grabadora(c: Context) {
     private val archivo = File(c.cacheDir, "voice-message-${UUID.randomUUID()}.m4a")
     private val inicio = SystemClock.elapsedRealtime()

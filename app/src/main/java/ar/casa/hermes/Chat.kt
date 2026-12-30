@@ -113,6 +113,7 @@ private fun Mensajes(items: List<Item>, charla: Charla?, lista: LazyListState) {
                 is Trabajo -> VerTrabajo(i, charla)
                 is Suyo -> SelectionContainer(Modifier.padding(bottom = 18.dp, top = 4.dp).semantics { if (i.enCurso) liveRegion = LiveRegionMode.Polite }) { MarkdownVista(i.texto, i.enCurso) }
                 is Tarjeta -> VerTarjeta(charla?.sid.orEmpty(), i)
+                is Avance -> VerAvance(i)
                 is Nota -> Txt(i.texto, Modifier.padding(bottom = 16.dp), tam = 15.0, color = col.mut)
             }
         }
@@ -127,7 +128,7 @@ private fun VerMio(m: Mio) {
         m.adjuntos.forEach { a -> VerAdjunto(a) }
         if (m.texto.isNotBlank()) Box(Modifier.widthIn(max = 300.dp).clip(RoundedCornerShape(22.dp, 22.dp, 6.dp, 22.dp)).background(c.user)
             .combinedClickable(onLongClickLabel = tx(R.string.copiar), onLongClick = { alcance.launch { portapapeles.setClipEntry(ClipEntry(ClipData.newPlainText("mensaje", m.texto))) } }) {}.padding(16.dp, 11.dp)) { Txt(m.texto) }
-        if (m.envio == Envio.SALIENDO) Txt(tx(R.string.enviando), tam = 13.5, color = c.mut)
+        if (m.envio == Envio.SALIENDO) Txt(tx(if (m.adjuntos.any { it.startsWith("voice-message-") }) R.string.pasando_texto else R.string.enviando), tam = 13.5, color = c.mut)
         if (m.envio == Envio.FALLO) Txt(tx(R.string.no_salio), Modifier.clip(RoundedCornerShape(10.dp)).clickable { Nucleo.reintentar(m) }.padding(6.dp, 10.dp), tam = 14.5, peso = 600, color = c.warn)
     }
 }
@@ -185,6 +186,12 @@ private fun VerTrabajo(t: Trabajo, ch: Charla?) {
             }
         }
     }
+}
+
+@Composable
+private fun VerAvance(a: Avance) = Row(Modifier.fillMaxWidth().padding(bottom = 14.dp).clip(RoundedCornerShape(18.dp)).background(col.soft).padding(16.dp, 12.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+    Box(Modifier.width(18.dp), Alignment.Center) { if (a.vivo) Punto() else Icono(if (a.texto.startsWith("✗")) Ic.x else Ic.check, 18.dp, if (a.texto.startsWith("✗")) col.warn else col.mut) }
+    Txt(a.texto.trimStart('✓', '✗', ' '), Modifier.weight(1f), tam = 15.0, color = col.mut)
 }
 
 @Composable private fun Punto() = Box(Modifier.size(9.dp).clip(RoundedCornerShape(5.dp)).background(col.acc))
