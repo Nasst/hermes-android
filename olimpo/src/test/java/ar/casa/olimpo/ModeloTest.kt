@@ -51,7 +51,11 @@ class ModeloTest {
         assertNotNull(ev)
         assertEquals(7L, ev!!.id)
         assertEquals("tarjeta.creada", ev.evento)
-        assertEquals("tar_1", ev.data?.obj("payload")?.txt("id"))
+        assertEquals("tar_1", ev.data?.txt("id"))
+        // Tal como llega de Olimpo, alcanza para agregarla sin recargar todo.
+        val estado = aplicarEvento(EstadoDatos(ultimoSeq = 6), ev)
+        assertEquals(setOf("tar_1"), estado.tarjetas.keys)
+        assertFalse(estado.necesitaRefresco)
     }
 
     @Test fun lectorSseMultilineaYDataInvalida() {

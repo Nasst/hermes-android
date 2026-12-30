@@ -17,7 +17,6 @@
     <string name="permisos">Permisos</string>
     <string name="acciones">Acciones</string>
     <string name="chat">Chat</string>
-    <string name="chat_pronto">El chat llega en la próxima etapa.</string>
     <string name="tarjetas_titulo">Tarjetas pendientes</string>
     <string name="sin_tarjetas">No hay tarjetas pendientes</string>
     <string name="en_vivo">En vivo</string>
@@ -191,5 +190,30 @@
     <plurals name="dura_desde_aprobacion_segundos">
         <item quantity="one">Dura %d segundo desde que aprobás</item>
         <item quantity="other">Dura %d segundos desde que aprobás</item>
+    </plurals>
+
+    <!-- Chat -->
+    <string name="chat_vacio">Escribile al asistente para empezar.</string>
+    <string name="chat_cargando">Cargando la conversación…</string>
+    <string name="chat_sin_asistente">Este Olimpo todavía no tiene un asistente.</string>
+    <string name="chat_escribir">Escribí un mensaje</string>
+    <string name="chat_enviar">Enviar</string>
+    <string name="chat_en_camino">Enviado</string>
+    <string name="chat_pensando">Pensando…</string>
+    <string name="chat_cortar">Cortar</string>
+    <string name="chat_cortando">Cortando…</string>
+    <string name="chat_cortada">Cortaste la respuesta</string>
+    <string name="chat_resumida">Se resumió la conversación anterior</string>
+    <string name="chat_aviso">Olimpo le avisó el resultado al asistente</string>
+    <string name="chat_error">El asistente no pudo responder: %1$s</string>
+    <string name="canal_respuestas">Respuestas del asistente</string>
+    <string name="notif_respuesta">Olimpo te respondió</string>
+    <string name="paso_leer_url">Leer página</string>
+    <string name="paso_ejecutar">Ejecutar acción</string>
+    <string name="paso_permisos_pedir">Pedir permiso</string>
+    <string name="paso_permisos_ver">Ver permisos y hora</string>
+    <plurals name="chat_tarjetas">
+        <item quantity="one">Falta tu decisión en %d tarjeta</item>
+        <item quantity="other">Falta tu decisión en %d tarjetas</item>
     </plurals>
 </resources>

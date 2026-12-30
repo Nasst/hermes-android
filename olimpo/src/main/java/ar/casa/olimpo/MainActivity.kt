@@ -16,10 +16,12 @@ import android.graphics.Color as AColor
 class MainActivity : ComponentActivity() {
     companion object {
         const val ACCION_ABRIR_TARJETA = "ar.casa.olimpo.ABRIR_TARJETA"
+        const val ACCION_ABRIR_CHAT = "ar.casa.olimpo.ABRIR_CHAT"
         const val EXTRA_TARJETA = "tarjeta_id"
     }
 
     private var tarjetaEntrante by mutableStateOf<String?>(null)
+    private var abrirChat by mutableStateOf(false)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -35,7 +37,7 @@ class MainActivity : ComponentActivity() {
                 window.isNavigationBarContrastEnforced = false
             }
             TemaOlimpo {
-                RaizOlimpo(tarjetaInicial = tarjetaEntrante) { tarjetaEntrante = null }
+                RaizOlimpo(tarjetaEntrante, { tarjetaEntrante = null }, abrirChat, { abrirChat = false })
             }
         }
     }
@@ -47,6 +49,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun recibir(intent: Intent?) {
+        if (intent?.action == ACCION_ABRIR_CHAT) abrirChat = true
         if (intent?.action == ACCION_ABRIR_TARJETA) {
             intent.getStringExtra(EXTRA_TARJETA)?.let { tarjetaEntrante = it }
         }
@@ -55,6 +58,7 @@ class MainActivity : ComponentActivity() {
     override fun onStart() {
         super.onStart()
         Nucleo.visible = true
+        AvisosOlimpo.cancelarRespuesta(this)
         if (Nucleo.configurado) {
             Nucleo.asegurarConexionActiva()
             if (Nucleo.segundoPlano) ServicioConexion.ajustar(this)

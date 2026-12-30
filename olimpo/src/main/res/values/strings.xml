@@ -17,7 +17,6 @@
     <string name="permisos">Permissions</string>
     <string name="acciones">Actions</string>
     <string name="chat">Chat</string>
-    <string name="chat_pronto">Chat is coming in the next stage.</string>
     <string name="tarjetas_titulo">Pending cards</string>
     <string name="sin_tarjetas">No pending cards</string>
     <string name="en_vivo">Live</string>
@@ -191,5 +190,30 @@
     <plurals name="dura_desde_aprobacion_segundos">
         <item quantity="one">Lasts %d second from approval</item>
         <item quantity="other">Lasts %d seconds from approval</item>
+    </plurals>
+
+    <!-- Chat -->
+    <string name="chat_vacio">Write to the assistant to get started.</string>
+    <string name="chat_cargando">Loading the conversation…</string>
+    <string name="chat_sin_asistente">This Olimpo has no assistant yet.</string>
+    <string name="chat_escribir">Write a message</string>
+    <string name="chat_enviar">Send</string>
+    <string name="chat_en_camino">Sent</string>
+    <string name="chat_pensando">Thinking…</string>
+    <string name="chat_cortar">Stop</string>
+    <string name="chat_cortando">Stopping…</string>
+    <string name="chat_cortada">You stopped the reply</string>
+    <string name="chat_resumida">The earlier conversation was summarized</string>
+    <string name="chat_aviso">Olimpo told the assistant the outcome</string>
+    <string name="chat_error">The assistant could not reply: %1$s</string>
+    <string name="canal_respuestas">Assistant replies</string>
+    <string name="notif_respuesta">Olimpo replied</string>
+    <string name="paso_leer_url">Read page</string>
+    <string name="paso_ejecutar">Run action</string>
+    <string name="paso_permisos_pedir">Ask for permission</string>
+    <string name="paso_permisos_ver">Check permissions and time</string>
+    <plurals name="chat_tarjetas">
+        <item quantity="one">%d card needs your decision</item>
+        <item quantity="other">%d cards need your decision</item>
     </plurals>
 </resources>

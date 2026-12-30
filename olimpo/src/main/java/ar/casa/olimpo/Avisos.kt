@@ -14,6 +14,8 @@ import kotlinx.coroutines.launch
 
 object AvisosOlimpo {
     const val CANAL_TARJETAS = "tarjetas"
+    const val CANAL_RESPUESTAS = "respuestas"
+    const val ID_RESPUESTA = 8
     const val CANAL_CONEXION = "conexion"
     const val ACCION_RECHAZAR = "ar.casa.olimpo.RECHAZAR"
 
@@ -25,6 +27,7 @@ object AvisosOlimpo {
                 NotificationChannel(CANAL_TARJETAS, c.getString(R.string.canal_tarjetas), NotificationManager.IMPORTANCE_HIGH).apply {
                     description = c.getString(R.string.canal_tarjetas_desc)
                 },
+                NotificationChannel(CANAL_RESPUESTAS, c.getString(R.string.canal_respuestas), NotificationManager.IMPORTANCE_HIGH),
                 NotificationChannel(CANAL_CONEXION, c.getString(R.string.canal_conexion), NotificationManager.IMPORTANCE_MIN),
             )
         )
@@ -77,6 +80,29 @@ object AvisosOlimpo {
         // A propósito no hay acción para aprobar desde el aviso: aprobar requiere ver la tarjeta completa.
         nm(c).notify(id.hashCode(), n.build())
     }
+
+    fun notificarRespuesta(c: Context, texto: String) {
+        val intent = Intent(c, MainActivity::class.java).setAction(MainActivity.ACCION_ABRIR_CHAT)
+            .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+        val abrir = PendingIntent.getActivity(c, ID_RESPUESTA, intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+        val plano = Markdown.plano(texto).take(600)
+        nm(c).notify(
+            ID_RESPUESTA,
+            Notification.Builder(c, CANAL_RESPUESTAS)
+                .setSmallIcon(R.drawable.aviso_olimpo)
+                .setColor(c.getColor(R.color.acento_olimpo))
+                .setContentTitle(c.getString(R.string.notif_respuesta))
+                .setContentText(plano)
+                .setStyle(Notification.BigTextStyle().bigText(plano))
+                .setContentIntent(abrir)
+                .setAutoCancel(true)
+                .setCategory(Notification.CATEGORY_MESSAGE)
+                .setVisibility(Notification.VISIBILITY_PRIVATE)
+                .build(),
+        )
+    }
+
+    fun cancelarRespuesta(c: Context) = nm(c).cancel(ID_RESPUESTA)
 
     fun cancelarTarjeta(c: Context, id: String) {
         nm(c).cancel(id.hashCode())

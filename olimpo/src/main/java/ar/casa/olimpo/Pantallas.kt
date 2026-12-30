@@ -21,12 +21,14 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -146,16 +148,26 @@ private fun colorEstado(estado: String): Color = when (estado) {
 private val HORA = DateTimeFormatter.ofPattern("HH:mm:ss").withZone(ZoneId.systemDefault())
 
 @Composable
-fun RaizOlimpo(tarjetaInicial: String?, alConsumirTarjeta: () -> Unit) {
+fun RaizOlimpo(tarjetaInicial: String?, alConsumirTarjeta: () -> Unit, abrirChat: Boolean, alAbrirChat: () -> Unit) {
     val configurado = Nucleo.configurado
     var detalle by remember { mutableStateOf<String?>(null) }
     var ajustes by remember { mutableStateOf(false) }
     var pestana by remember { mutableIntStateOf(0) }
+    var borrador by rememberSaveable { mutableStateOf("") }
+    val conTeclado = WindowInsets.ime.getBottom(LocalDensity.current) > 0
 
     LaunchedEffect(tarjetaInicial) {
         if (!tarjetaInicial.isNullOrBlank()) {
             detalle = tarjetaInicial
             alConsumirTarjeta()
+        }
+    }
+    LaunchedEffect(abrirChat) {
+        if (abrirChat) {
+            detalle = null
+            ajustes = false
+            pestana = 0
+            alAbrirChat()
         }
     }
     BackHandler(enabled = configurado && (detalle != null || ajustes)) {
@@ -176,13 +188,13 @@ fun RaizOlimpo(tarjetaInicial: String?, alConsumirTarjeta: () -> Unit) {
                     BarraSuperior(alAjustes = { ajustes = true })
                     Box(Modifier.weight(1f).fillMaxWidth()) {
                         when (pestana) {
-                            0 -> PantallaTarjetas(alAbrir = { detalle = it })
-                            1 -> PantallaPermisos()
-                            2 -> PantallaAcciones()
-                            else -> PantallaChatProximamente()
+                            0 -> PantallaChat(borrador, { borrador = it }, alAbrirTarjeta = { detalle = it })
+                            1 -> PantallaTarjetas(alAbrir = { detalle = it })
+                            2 -> PantallaPermisos()
+                            else -> PantallaAcciones()
                         }
                     }
-                    BarraInferior(pestana = pestana, alElegir = { pestana = it })
+                    if (!conTeclado) BarraInferior(pestana = pestana, alElegir = { pestana = it })
                 }
             }
         }
@@ -224,10 +236,10 @@ private fun BarraSuperior(alAjustes: () -> Unit) {
 @Composable
 private fun BarraInferior(pestana: Int, alElegir: (Int) -> Unit) {
     val items = listOf(
-        Triple(Ic.escudo, R.string.tarjetas, 0),
-        Triple(Ic.candado, R.string.permisos, 1),
-        Triple(Ic.rayo, R.string.acciones, 2),
-        Triple(Ic.reloj, R.string.chat, 3),
+        Triple(Ic.chat, R.string.chat, 0),
+        Triple(Ic.escudo, R.string.tarjetas, 1),
+        Triple(Ic.candado, R.string.permisos, 2),
+        Triple(Ic.rayo, R.string.acciones, 3),
     )
     Row(
         Modifier.fillMaxWidth().background(col.bg).border(1.dp, col.line, RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp))
@@ -981,16 +993,6 @@ private fun AccionFila(a: JsonObject, expandida: Boolean, alTocar: () -> Unit) {
         }
         if (expandida) {
             DatosDinamicos(camposDatos(a), omitir = setOf("operacion", "resumen"))
-        }
-    }
-}
-
-@Composable
-private fun PantallaChatProximamente() {
-    Box(Modifier.fillMaxSize().padding(24.dp), Alignment.Center) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Icono(Ic.reloj, 34.dp, col.mut)
-            Txt(stringResource(R.string.chat_pronto), color = col.mut, tam = 15.5)
         }
     }
 }

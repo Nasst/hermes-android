@@ -114,6 +114,8 @@ fun iconoTrazo(d: String, grosor: Float = 1.8f): ImageVector = memoriaIconos.get
 }
 
 object Ic {
+    const val enviar = "M12 19V5M6 11l6-6 6 6"
+    const val chat = "M4 5h16v11H10l-4 4v-4H4z"
     const val volver = "M15 5l-7 7 7 7"
     const val ajustes = "M4 7h8M16 7h4M4 17h4M12 17h8M14 4.5v5M8 14.5v5"
     const val refrescar = "M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"

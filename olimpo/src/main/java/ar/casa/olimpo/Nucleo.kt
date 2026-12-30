@@ -38,11 +38,18 @@ object Nucleo {
         private set
     var aviso by androidx.compose.runtime.mutableStateOf<String?>(null)
     var visible by androidx.compose.runtime.mutableStateOf(false)
+    var chat by androidx.compose.runtime.mutableStateOf<ChatDatos?>(null)
+        private set
+    /** El servidor contestó y no hay ninguna sesión de asistente. */
+    var sinAsistente by androidx.compose.runtime.mutableStateOf(false)
+        private set
 
     private var iniciado = false
     private var red: RedOlimpo? = null
     private var trabajo: Job? = null
     private var refresco: Job? = null
+    private var cargaChat: Job? = null
+    private var chatCambio = false
     private val notificadas = mutableSetOf<String>()
 
     val configurado: Boolean get() = servidor.isNotBlank() && tieneToken
@@ -121,19 +128,23 @@ object Nucleo {
         detenerConexion()
         datos = EstadoDatos()
         ultimaActualizacion = null
+        chat = null
+        sinAsistente = false
         notificadas.clear()
-        prefs.edit().remove("notificadas").apply()
+        prefs.edit().remove("notificadas").remove("chat_visto").apply()
         AvisosOlimpo.borrarTodo(app)
     }
 
     fun cerrarSesion() {
         detenerConexion()
         caja.borrar()
-        prefs.edit().remove("servidor").remove("notificadas").apply()
+        prefs.edit().remove("servidor").remove("notificadas").remove("chat_visto").apply()
         servidor = ""
         tieneToken = false
         datos = EstadoDatos()
         ultimaActualizacion = null
+        chat = null
+        sinAsistente = false
         notificadas.clear()
         conexion = EstadoConexion.SIN_CONFIG
         problema = null
@@ -161,6 +172,8 @@ object Nucleo {
     fun detenerConexion() {
         refresco?.cancel()
         refresco = null
+        cargaChat?.cancel()
+        cargaChat = null
         trabajo?.cancel()
         trabajo = null
         red?.cancelarEventos()
@@ -217,6 +230,7 @@ object Nucleo {
         val nuevo = aplicarEvento(datos, ev)
         datos = nuevo
         val payload = ev.data
+        if (ev.evento.startsWith("sesion.") && payload?.txt("sesion_id") == nuevo.asistente) refrescarChat()
         if (ev.evento.startsWith("tarjeta.") && payload?.txt("id") != null) {
             val id = payload.txt("id")!!
             if (payload.txt("estado") == "pendiente") notificarSiNueva(payload) else cancelarNotificada(id)
@@ -226,6 +240,8 @@ object Nucleo {
 
     private fun aplicarSnapshot(nuevo: EstadoDatos) {
         datos = nuevo.copy(necesitaRefresco = false)
+        sinAsistente = nuevo.asistente == null
+        refrescarChat()
         ultimaActualizacion = System.currentTimeMillis()
         val pendientes = nuevo.pendientes.filter { it.txt("id") != null }
         val idsPendientes = pendientes.mapNotNull { it.txt("id") }.toSet()
@@ -297,6 +313,58 @@ object Nucleo {
             delay(120)
         }
         datos = datos.copy(necesitaRefresco = false)
+    }
+
+    // ---- chat
+
+    /** Trae lo nuevo de la conversación. Si ya se está trayendo, lo repite al terminar. */
+    private fun refrescarChat() {
+        chatCambio = true
+        if (cargaChat?.isActive == true) return
+        cargaChat = alcance.launch {
+            var espera = 1000L
+            while (chatCambio) {
+                chatCambio = false
+                val r = red ?: return@launch
+                val id = datos.asistente ?: run { chat = null; return@launch }
+                val antes = chat?.takeIf { it.sesionId == id }
+                try {
+                    chat = sumarSesion(antes, r.sesion(id, antes?.ultimoSeq ?: 0L))
+                    marcarVistoOAvisar()
+                    espera = 1000L
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: SinPermiso) {
+                    return@launch // lo informa la conexión de eventos
+                } catch (_: IOException) {
+                    delay(espera)
+                    espera = (espera * 2).coerceAtMost(15_000)
+                    chatCambio = true
+                }
+            }
+        }
+    }
+
+    private fun marcarVistoOAvisar() {
+        val c = chat ?: return
+        val visto = if (prefs.contains("chat_visto")) prefs.getLong("chat_visto", 0L) else null
+        if (!visible) respuestaSinVer(c, visto)?.let { AvisosOlimpo.notificarRespuesta(app, it.obj("datos")?.txt("texto").orEmpty()) }
+        // Lo avisado también cuenta como visto: no se avisa dos veces.
+        if (visto == null || c.ultimoSeq != visto) prefs.edit().putLong("chat_visto", c.ultimoSeq).apply()
+    }
+
+    suspend fun escribir(texto: String) {
+        val r = red ?: throw RedCaida("sin conexión")
+        val id = chat?.sesionId ?: throw RedCaida("sin conexión")
+        val mensaje = r.escribir(id, texto)
+        // Se muestra enseguida; al tomarlo la cabeza pasa a ser una entrada con el mismo id.
+        chat = chat?.let { it.copy(pendientes = it.pendientes + mensaje, estadoCabeza = "idle", detalleCabeza = null) }
+        refrescarChat()
+    }
+
+    suspend fun abortar() {
+        val r = red ?: throw RedCaida("sin conexión")
+        r.abortar(chat?.sesionId ?: return)
     }
 
     // ---- acciones puntuales

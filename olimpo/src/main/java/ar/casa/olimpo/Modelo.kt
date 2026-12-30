@@ -76,6 +76,7 @@ fun camposDatos(datos: JsonObject?): List<Pair<String, String>> =
 
 // ---- SSE
 
+/** `data` es el contenido del evento, ya sin el sobre `{seq, tipo, ts, payload}` de Olimpo. */
 data class EventoSse(val id: Long?, val evento: String, val data: JsonObject?, val dataTexto: String)
 
 /** Parser incremental de text/event-stream. */
@@ -95,7 +96,7 @@ class LectorSse {
             val ev = EventoSse(
                 id = id,
                 evento = evento ?: "message",
-                data = runCatching { Json.parseToJsonElement(texto) as? JsonObject }.getOrNull(),
+                data = runCatching { Json.parseToJsonElement(texto) as? JsonObject }.getOrNull()?.let { it.obj("payload") ?: it },
                 dataTexto = texto,
             )
             id = null
@@ -129,6 +130,7 @@ data class EstadoDatos(
     val ultimoSeq: Long = 0,
     val necesitaRefresco: Boolean = false,
     val eventosDesconocidos: Set<String> = emptySet(),
+    val asistente: String? = null,
 ) {
     val pendientes: List<JsonObject>
         get() = tarjetas.values.filter { it.txt("estado") == "pendiente" }
@@ -150,7 +152,7 @@ fun estadoDesdeSnapshot(json: JsonObject): EstadoDatos {
     val permisos = json.lista("permisos").mapNotNull { p -> p.txt("id")?.let { it to p } }.toMap()
     val acciones = json.lista("acciones").mapNotNull { a -> a.txt("id")?.let { it to a } }.toMap()
     val seq = json["ultimo_seq"]?.jsonPrimitive?.longOrNull ?: 0L
-    return EstadoDatos(tarjetas, permisos, acciones, seq)
+    return EstadoDatos(tarjetas, permisos, acciones, seq, asistente = sesionAsistente(json)?.txt("id"))
 }
 
 fun aplicarEvento(estado: EstadoDatos, ev: EventoSse): EstadoDatos {
@@ -172,8 +174,10 @@ fun aplicarEvento(estado: EstadoDatos, ev: EventoSse): EstadoDatos {
             if (payload == null || id == null) base.copy(necesitaRefresco = true)
             else base.copy(permisos = base.permisos + (id to payload))
         }
+        // El chat se actualiza aparte y no cambia nada de este estado.
+        "sesion.entry", "sesion.mensaje", "sesion.estado", "sesion.abortar", "modelo.uso" -> base
         else -> {
-            // accion.*, mensaje.encolado, sesion.* o eventos nuevos: refrescamos el snapshot sin fallar.
+            // accion.*, mensaje.encolado o eventos nuevos: refrescamos el snapshot sin fallar.
             val conocidosSinMerge = ev.evento.startsWith("accion.") || ev.evento.startsWith("sesion.") || ev.evento == "mensaje.encolado"
             val desconocidos = if (conocidosSinMerge) base.eventosDesconocidos
             else (base.eventosDesconocidos + ev.evento).let { if (it.size > 60) it.toList().takeLast(60).toSet() else it }

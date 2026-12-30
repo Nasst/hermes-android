@@ -1,0 +1,93 @@
+package ar.casa.olimpo
+
+import kotlinx.serialization.json.*
+import org.junit.Assert.*
+import org.junit.Test
+
+class ModeloChatTest {
+    private fun json(texto: String): JsonObject = Json.parseToJsonElement(texto).jsonObject
+
+    private fun entry(seq: Int, id: String, rol: String, datos: String) =
+        """{"seq":$seq,"entry_id":"$id","rol":"$rol","datos":$datos,"creada_en":"2026-12-30T10:00:00-03:00"}"""
+
+    private fun vista(vararg entries: String, pendientes: String = "", cabeza: String = "idle") = json(
+        """{"id":"ses_1","entorno_id":"ent_1","entries":[${entries.joinToString(",")}],"pendientes":[$pendientes],
+           "cabeza":{"estado":"$cabeza","detalle":"sin clave"}}""",
+    )
+
+    private val hola = entry(1, "cmd_1", "usuario", """{"texto":"hola","origen":"santiago"}""")
+    private val pideLeer = entry(2, "m1", "asistente", """{"texto":"","razonamiento":{},"llamadas":[{"id":"c0","nombre":"leer_url","argumentos":{"url":"https://a.test"}}]}""")
+    private val leida = entry(3, "m1:c0", "herramienta", """{"llamada_id":"c0","nombre":"leer_url","texto":"{\"estado\":\"ok\",\"resultado\":{\"estado\":\"leida\"}}"}""")
+    private val listo = entry(4, "m2", "asistente", """{"texto":"**listo**","razonamiento":{},"llamadas":[]}""")
+
+    @Test
+    fun `una vuelta completa se ve como mensaje, paso y respuesta`() {
+        val chat = sumarSesion(null, vista(hola, pideLeer, leida, listo))
+        assertEquals(
+            listOf(
+                ItemChat.Mio("cmd_1", "hola", false),
+                ItemChat.Pasos("m1:pasos", listOf(PasoChat("leer_url", "https://a.test", EstadoPaso.LISTO))),
+                ItemChat.Suyo("m2", "**listo**"),
+            ),
+            itemsChat(chat),
+        )
+        assertFalse(chat.respondiendo)
+    }
+
+    @Test
+    fun `mientras falta algo esta respondiendo`() {
+        assertTrue(sumarSesion(null, vista(hola)).respondiendo)
+        val enCurso = sumarSesion(null, vista(hola, pideLeer))
+        assertTrue(enCurso.respondiendo)
+        assertEquals(EstadoPaso.EN_CURSO, (itemsChat(enCurso)[1] as ItemChat.Pasos).pasos.single().estado)
+        assertFalse(sumarSesion(null, vista()).respondiendo)
+        assertFalse(sumarSesion(null, vista(hola, cabeza = "error")).respondiendo)
+        assertFalse(sumarSesion(null, vista(hola, entry(2, "cmd_2", "aborto", """{"texto":"x"}"""))).respondiendo)
+    }
+
+    @Test
+    fun `un mensaje pendiente no se duplica cuando pasa a la conversacion`() {
+        val pendiente = """{"id":"cmd_1","texto":"hola","creado_en":"x"}"""
+        val antes = sumarSesion(null, vista(pendientes = pendiente))
+        assertEquals(listOf(ItemChat.Mio("cmd_1", "hola", true)), itemsChat(antes))
+        assertTrue(antes.respondiendo)
+        assertEquals(listOf(ItemChat.Mio("cmd_1", "hola", false)), itemsChat(sumarSesion(antes, vista(hola, pendientes = pendiente))))
+    }
+
+    @Test
+    fun `sumar dos veces lo mismo no duplica`() {
+        val chat = sumarSesion(null, vista(hola, pideLeer))
+        val despues = sumarSesion(chat, vista(pideLeer, leida, listo))
+        assertEquals(listOf(1L, 2L, 3L, 4L), despues.entries.map { it.seq() })
+        assertEquals(4L, despues.ultimoSeq)
+    }
+
+    @Test
+    fun `se avisa solo una respuesta nueva y final`() {
+        val chat = sumarSesion(null, vista(hola, pideLeer, leida, listo))
+        assertNull(respuestaSinVer(chat, null)) // primera conexión: es historia vieja
+        assertEquals("m2", respuestaSinVer(chat, 3)?.txt("entry_id"))
+        assertNull(respuestaSinVer(chat, 4))
+        assertNull(respuestaSinVer(sumarSesion(null, vista(hola, pideLeer)), 0))
+    }
+
+    @Test
+    fun `roles y resultados desconocidos no rompen`() {
+        val chat = sumarSesion(null, vista(hola, entry(2, "z", "nuevo", "{}"), entry(3, "m1:c0", "herramienta", """{"nombre":"x","texto":"no es json"}""")))
+        assertEquals(1, itemsChat(chat).size)
+    }
+
+    @Test
+    fun `el asistente es la sesion mas antigua de ese tipo`() {
+        val snap = json("""{"sesiones":[{"id":"c","tipo":"asistente"},{"id":"b","tipo":"asistente"},{"id":"a","tipo":"programador"}],"ultimo_seq":1}""")
+        assertEquals("b", sesionAsistente(snap)?.txt("id"))
+        assertNull(sesionAsistente(json("{}")))
+    }
+
+    @Test
+    fun `los eventos del chat no piden refrescar todo`() {
+        val ev = EventoSse(5, "sesion.entry", json("""{"sesion_id":"ses_1","seq":5}"""), "")
+        assertFalse(aplicarEvento(EstadoDatos(ultimoSeq = 1), ev).necesitaRefresco)
+        assertEquals(5L, aplicarEvento(EstadoDatos(ultimoSeq = 1), ev).ultimoSeq)
+    }
+}

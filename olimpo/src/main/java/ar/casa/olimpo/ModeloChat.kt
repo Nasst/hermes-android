@@ -1,0 +1,110 @@
+package ar.casa.olimpo
+
+import kotlinx.serialization.json.*
+
+// Lógica pura del chat: sin Android, cubierta por tests JVM. El formato de cada entrada lo define
+// la cabeza de Olimpo (usuario, asistente, herramienta, resumen, aborto); lo desconocido se ignora.
+
+data class ChatDatos(
+    val sesionId: String,
+    val entornoId: String?,
+    val entries: List<JsonObject> = emptyList(),
+    val pendientes: List<JsonObject> = emptyList(),
+    val estadoCabeza: String = "idle",
+    val detalleCabeza: String? = null,
+) {
+    val ultimoSeq: Long get() = entries.lastOrNull()?.seq() ?: 0L
+
+    /** ¿Hay algo que el asistente todavía tiene que contestar? */
+    val respondiendo: Boolean
+        get() = estadoCabeza != "error" && (pendientes.isNotEmpty() || (entries.isNotEmpty() && !cierraTurno(entries.last())))
+}
+
+fun JsonObject.seq(): Long = (this["seq"] as? JsonPrimitive)?.longOrNull ?: 0L
+
+private fun cierraTurno(entry: JsonObject): Boolean = when (entry.txt("rol")) {
+    "aborto" -> true
+    "asistente" -> entry.obj("datos")?.lista("llamadas").isNullOrEmpty()
+    else -> false
+}
+
+fun esRespuestaFinal(entry: JsonObject): Boolean = entry.txt("rol") == "asistente" && cierraTurno(entry)
+
+/** El asistente permanente: la sesión de asistente más antigua. El servidor las manda de nueva a vieja. */
+fun sesionAsistente(snapshot: JsonObject): JsonObject? = snapshot.lista("sesiones").lastOrNull { it.txt("tipo") == "asistente" }
+
+/** Suma lo que trajo `GET /v1/sesiones/{id}`; repetir entradas ya vistas no las duplica. */
+fun sumarSesion(antes: ChatDatos?, vista: JsonObject): ChatDatos {
+    val previas = antes?.entries.orEmpty()
+    val ultimo = previas.lastOrNull()?.seq() ?: 0L
+    val entries = previas + vista.lista("entries").filter { it.seq() > ultimo }
+    val cabeza = vista.obj("cabeza")
+    return ChatDatos(
+        sesionId = vista.txt("id").orEmpty(),
+        entornoId = vista.txt("entorno_id"),
+        entries = entries,
+        pendientes = vista.lista("pendientes"),
+        estadoCabeza = cabeza?.txt("estado") ?: "idle",
+        detalleCabeza = cabeza?.txt("detalle"),
+    )
+}
+
+enum class EstadoPaso { EN_CURSO, LISTO, ESPERA, FALLO }
+data class PasoChat(val nombre: String, val detalle: String?, val estado: EstadoPaso)
+
+sealed interface ItemChat {
+    val clave: String
+
+    data class Mio(override val clave: String, val texto: String, val enCamino: Boolean) : ItemChat
+    data class Suyo(override val clave: String, val texto: String) : ItemChat
+    data class Pasos(override val clave: String, val pasos: List<PasoChat>) : ItemChat
+    data class Aviso(override val clave: String) : ItemChat
+    data class Corte(override val clave: String) : ItemChat
+    data class Resumen(override val clave: String) : ItemChat
+}
+
+private fun estadoPaso(resultado: String?): EstadoPaso {
+    if (resultado == null) return EstadoPaso.EN_CURSO
+    val sobre = runCatching { Json.parseToJsonElement(resultado) as? JsonObject }.getOrNull()
+    val interno = sobre?.obj("resultado")?.txt("estado")
+    return when {
+        sobre?.txt("estado") == "error" -> EstadoPaso.FALLO
+        sobre?.txt("estado") in setOf("esperando_permiso", "necesita_permiso") || interno == "necesita_permiso" -> EstadoPaso.ESPERA
+        else -> EstadoPaso.LISTO
+    }
+}
+
+/** Lo que se ve en pantalla, en orden. Los pasos seguidos de un mismo turno van juntos. */
+fun itemsChat(chat: ChatDatos): List<ItemChat> {
+    val resultados = chat.entries.filter { it.txt("rol") == "herramienta" }
+        .associate { it.txt("entry_id") to it.obj("datos")?.txt("texto") }
+    val items = mutableListOf<ItemChat>()
+    for (entry in chat.entries) {
+        val id = entry.txt("entry_id") ?: continue
+        val datos = entry.obj("datos") ?: continue
+        when (entry.txt("rol")) {
+            "usuario" -> items += if (datos.txt("origen") == "santiago") ItemChat.Mio(id, datos.txt("texto").orEmpty(), false) else ItemChat.Aviso(id)
+            "asistente" -> {
+                val texto = datos.txt("texto").orEmpty().trim()
+                if (texto.isNotEmpty()) items += ItemChat.Suyo(id, texto)
+                val pasos = datos.lista("llamadas").map { ll ->
+                    val detalle = ll.obj("argumentos")?.values?.firstNotNullOfOrNull { v -> (v as? JsonPrimitive)?.takeIf { it.isString }?.content }
+                    PasoChat(ll.txt("nombre").orEmpty(), detalle, estadoPaso(resultados["$id:${ll.txt("id")}"]))
+                }
+                if (pasos.isNotEmpty()) {
+                    val previo = items.lastOrNull() as? ItemChat.Pasos
+                    if (previo != null) items[items.lastIndex] = previo.copy(pasos = previo.pasos + pasos) else items += ItemChat.Pasos("$id:pasos", pasos)
+                }
+            }
+            "aborto" -> items += ItemChat.Corte(id)
+            "resumen" -> items += ItemChat.Resumen(id)
+        }
+    }
+    val vistos = chat.entries.mapNotNull { it.txt("entry_id") }.toSet()
+    chat.pendientes.filter { it.txt("id") !in vistos }.forEach { items += ItemChat.Mio(it.txt("id").orEmpty(), it.txt("texto").orEmpty(), true) }
+    return items
+}
+
+/** Respuesta que hay que avisar: la última, si llegó después de lo que Santiago ya vio. */
+fun respuestaSinVer(chat: ChatDatos, visto: Long?): JsonObject? =
+    chat.entries.lastOrNull(::esRespuestaFinal)?.takeIf { visto != null && it.seq() > visto }

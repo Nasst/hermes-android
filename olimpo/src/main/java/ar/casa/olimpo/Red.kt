@@ -47,6 +47,17 @@ class RedOlimpo(private val base: HttpUrl, private val token: String) {
 
     suspend fun accion(id: String): JsonObject = pedir(pedido(url("v1", "acciones", id)).build())
 
+    suspend fun sesion(id: String, desdeSeq: Long): JsonObject =
+        pedir(pedido(url("v1", "sesiones", id, query = mapOf("desde_seq" to desdeSeq.toString()))).build())
+
+    suspend fun escribir(sesion: String, texto: String): JsonObject {
+        val cuerpo = buildJsonObject { put("texto", texto) }
+        return pedir(pedido(url("v1", "sesiones", sesion, "mensajes")).post(cuerpo.toString().toRequestBody(JSON_MEDIA)).build())
+    }
+
+    suspend fun abortar(sesion: String): JsonObject =
+        pedir(pedido(url("v1", "sesiones", sesion, "abortar")).post("{}".toRequestBody(JSON_MEDIA)).build())
+
     suspend fun decidir(id: String, decision: String, comentario: String?): JsonObject {
         val cuerpo = buildJsonObject {
             put("decision", decision)
