@@ -194,6 +194,15 @@
     </plurals>
 
     <!-- Chat -->
+    <string name="marca_poner">Marcar esta respuesta</string>
+    <string name="marca_puesta">Respuesta marcada: ver opciones</string>
+    <string name="marca_entendio_mal">Me entendió mal</string>
+    <string name="marca_esta_mal">Está mal</string>
+    <string name="marca_no_sirvio">No me sirvió</string>
+    <string name="marca_comentar">Comentar</string>
+    <string name="marca_sacar">Sacar la marca</string>
+    <string name="marca_comentario">¿Qué estuvo mal?</string>
+    <string name="marca_guardar">Guardar</string>
     <string name="chat_vacio">Escribile al asistente para empezar.</string>
     <string name="chat_cargando">Cargando la conversación…</string>
     <string name="chat_sin_asistente">Este Olimpo todavía no tiene un asistente.</string>

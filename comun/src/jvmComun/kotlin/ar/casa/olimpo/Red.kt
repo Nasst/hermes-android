@@ -65,6 +65,20 @@ class RedOlimpo(private val base: HttpUrl, private val token: String) {
         pedir(pedido(url("v1", "sesiones", sesion)).patch(cuerpo.toString().toRequestBody(JSON_MEDIA)).build())
     }
 
+    suspend fun marcar(p: MarcaPendiente) {
+        val req = pedido(url("v1", "sesiones", p.sesion, "marcas", p.entry))
+        if (p.marca == null) {
+            pedir(req.delete().build())
+            return
+        }
+        // Lo que no se eligió no se manda: así no pisa lo que se haya agregado desde otro equipo.
+        val cuerpo = buildJsonObject {
+            p.marca.motivo?.let { put("motivo", it) }
+            p.marca.comentario?.let { put("comentario", it) }
+        }
+        pedir(req.put(cuerpo.toString().toRequestBody(JSON_MEDIA)).build())
+    }
+
     suspend fun memoria(): List<JsonObject> =
         (pedirElemento(pedido(url("v1", "memoria")).build()) as? JsonArray).orEmpty().filterIsInstance<JsonObject>()
 
