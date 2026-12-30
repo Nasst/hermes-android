@@ -47,6 +47,9 @@ object Nucleo {
     private var chatCambio = false
     private val notificadas = mutableSetOf<String>()
 
+    val version: String get() = plataforma.version
+    val actualizador: Actualizador? get() = plataforma.actualizador
+
     val configurado: Boolean get() = servidor.isNotBlank() && tieneToken
 
     fun iniciar(p: Plataforma) {

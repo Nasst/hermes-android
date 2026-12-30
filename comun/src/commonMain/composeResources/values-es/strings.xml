@@ -243,4 +243,12 @@
     <string name="notif_secreto_guardado">Se cargó «%1$s» desde %2$s</string>
     <string name="notif_secreto_borrado">Se borró «%1$s» desde %2$s</string>
     <string name="secreto_sin_bloqueo">Para cambiar secretos desde este teléfono, ponele antes un PIN, patrón o huella.</string>
+    <string name="version_actual">Versión %1$s</string>
+    <string name="version_nueva">Hay una versión nueva (%1$s) · Actualizar</string>
+    <string name="version_buscar">Buscar actualizaciones</string>
+    <string name="version_buscando">Buscando…</string>
+    <string name="version_al_dia">Tenés la última versión.</string>
+    <string name="version_bajando">Bajando la versión %1$s…</string>
+    <string name="version_fallo">No se pudo actualizar: %1$s</string>
+    <string name="servidor_viejo">Tu Olimpo es anterior a esta app. Actualizalo para que ande todo.</string>
 </resources>

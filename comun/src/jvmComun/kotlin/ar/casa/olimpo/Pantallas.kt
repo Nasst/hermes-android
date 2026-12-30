@@ -260,6 +260,12 @@ private fun BarraSuperior(alAjustes: () -> Unit) {
                 Txt(stringResource(Res.string.actualizado, HORA.format(Instant.ofEpochMilli(ms))), tam = 12.0, color = col.mut)
             }
         }
+        if (Nucleo.datos.servidorViejo) Txt(stringResource(Res.string.servidor_viejo), tam = 12.5, color = col.acc)
+        (Nucleo.actualizador?.novedad as? Novedad.Lista)?.let {
+            Box(Modifier.padding(top = 8.dp, end = 10.dp)) {
+                Pendiente(Ic.refrescar, stringResource(Res.string.version_nueva, it.version)) { Nucleo.actualizador?.aplicar() }
+            }
+        }
     }
 }
 
@@ -426,6 +432,7 @@ private fun PantallaAjustes(alVolver: () -> Unit, alAbrirSecretos: () -> Unit) {
                 }
             }
             BotonGrande(stringResource(Res.string.secretos), Modifier.fillMaxWidth(), principal = false, icono = Ic.candado, toque = alAbrirSecretos)
+            FilaVersion()
             BotonGrande(stringResource(Res.string.cerrar_sesion), Modifier.fillMaxWidth(), principal = false, activo = !cargando) {
                 confirmarSalir = true
             }
@@ -442,6 +449,30 @@ private fun PantallaAjustes(alVolver: () -> Unit, alAbrirSecretos: () -> Unit) {
             dismissButton = { TextButton(onClick = { confirmarSalir = false }) { Txt(stringResource(Res.string.cancelar)) } },
             containerColor = col.sheet,
         )
+    }
+}
+
+@Composable
+private fun FilaVersion() {
+    val alcance = rememberCoroutineScope()
+    val actualizador = Nucleo.actualizador
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Txt(stringResource(Res.string.version_actual, Nucleo.version), tam = 14.0, color = col.mut)
+        if (actualizador == null) return@Column
+        val n = actualizador.novedad
+        when (n) {
+            Novedad.Nada -> null
+            Novedad.Buscando -> stringResource(Res.string.version_buscando)
+            Novedad.AlDia -> stringResource(Res.string.version_al_dia)
+            is Novedad.Bajando -> stringResource(Res.string.version_bajando, n.version)
+            is Novedad.Lista -> null
+            is Novedad.Fallo -> stringResource(Res.string.version_fallo, n.motivo)
+        }?.let { Txt(it, tam = 14.0, color = if (n is Novedad.Fallo) col.danger else col.mut) }
+        if (n is Novedad.Lista) Pendiente(Ic.refrescar, stringResource(Res.string.version_nueva, n.version)) { actualizador.aplicar() }
+        else BotonGrande(
+            stringResource(Res.string.version_buscar), Modifier.fillMaxWidth(), principal = false,
+            activo = n !is Novedad.Buscando && n !is Novedad.Bajando,
+        ) { alcance.launch { actualizador.buscar() } }
     }
 }
 

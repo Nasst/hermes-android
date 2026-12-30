@@ -243,4 +243,12 @@
     <string name="notif_secreto_guardado">“%1$s” was set from %2$s</string>
     <string name="notif_secreto_borrado">“%1$s” was deleted from %2$s</string>
     <string name="secreto_sin_bloqueo">To change secrets from this phone, first set up a PIN, pattern or fingerprint.</string>
+    <string name="version_actual">Version %1$s</string>
+    <string name="version_nueva">New version (%1$s) · Update</string>
+    <string name="version_buscar">Check for updates</string>
+    <string name="version_buscando">Checking…</string>
+    <string name="version_al_dia">You have the latest version.</string>
+    <string name="version_bajando">Downloading version %1$s…</string>
+    <string name="version_fallo">Could not update: %1$s</string>
+    <string name="servidor_viejo">Your Olimpo is older than this app. Update it so everything works.</string>
 </resources>

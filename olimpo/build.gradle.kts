@@ -3,8 +3,8 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
-// Para publicar: cambiar este número, commitear y subir la etiqueta olimpo-vX.Y.Z.
-val versionApp = "0.1.0"
+// La versión está en gradle.properties, compartida con la app de Windows.
+val versionApp = providers.gradleProperty("olimpoVersion").get()
 
 android {
     namespace = "ar.casa.olimpo"

@@ -145,7 +145,7 @@ fun PantallaChat(borrador: String, alEscribir: (String) -> Unit, alAbrirTarjeta:
 
 /** Algo que te espera a vos, arriba de donde se escribe. */
 @Composable
-private fun Pendiente(icono: String, texto: String, toque: () -> Unit) = Row(
+fun Pendiente(icono: String, texto: String, toque: () -> Unit) = Row(
     Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(col.sheet).border(1.dp, col.acc, RoundedCornerShape(14.dp))
         .clickable(onClick = toque).padding(horizontal = 14.dp, vertical = 12.dp),
     Arrangement.spacedBy(10.dp), Alignment.CenterVertically,

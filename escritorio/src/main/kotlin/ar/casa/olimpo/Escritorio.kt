@@ -60,6 +60,15 @@ fun main() {
         }
 
         LaunchedEffect(Unit) {
+            val actualizador = ActualizadorWindows.crear(carpeta, ::salir) ?: return@LaunchedEffect
+            plataforma.actualizador = actualizador
+            while (true) {
+                actualizador.buscar()
+                delay(3_600_000)
+            }
+        }
+
+        LaunchedEffect(Unit) {
             Nucleo.iniciar(plataforma)
             while (true) {
                 delay(400)
@@ -91,6 +100,11 @@ fun main() {
             onKeyEvent = { it.type == KeyEventType.KeyDown && it.key == Key.Escape && volverAtras() },
         ) {
             LaunchedEffect(Unit) { window.minimumSize = java.awt.Dimension(minOf(420, area.width), minOf(560, area.height)) }
+            LaunchedEffect(Unit) {
+                // Ya se dibujó y sigue viva: si venía de una actualización, quedó bien.
+                repeat(10) { withFrameNanos {} }
+                ActualizadorWindows.confirmarArranque(carpeta)
+            }
             LaunchedEffect(alFrente) { if (alFrente > 0) { window.toFront(); window.requestFocus() } }
             val mirando = abierta && LocalWindowInfo.current.isWindowFocused
             LaunchedEffect(mirando) { Nucleo.visible = mirando }

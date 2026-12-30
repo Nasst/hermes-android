@@ -1,5 +1,6 @@
-# Al subir una etiqueta olimpo-vX.Y.Z: prueba, compila, firma y publica Olimpo en el
-# mismo repo de F-Droid (GitHub Pages). La app de Hermes conserva su workflow propio.
+# Al subir una etiqueta olimpo-vX.Y.Z: prueba, compila, firma y publica Olimpo para Android en el
+# mismo repo de F-Droid (GitHub Pages) y para Windows en la misma versión de GitHub, de donde la
+# app instalada se actualiza sola. La app de Hermes conserva su workflow propio.
 name: Publish Olimpo
 
 on:
@@ -21,7 +22,7 @@ jobs:
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with: { distribution: temurin, java-version: "25" }
       - name: Check that the tag matches Olimpo's app version
-        run: grep -qxF "val versionApp = \"${GITHUB_REF_NAME#olimpo-v}\"" olimpo/build.gradle.kts
+        run: grep -qxF "olimpoVersion=${GITHUB_REF_NAME#olimpo-v}" gradle.properties
       - name: Test
         run: ./gradlew --no-daemon :comun:escritorioTest
       - name: Build and sign
@@ -39,6 +40,32 @@ jobs:
         run: |
           gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 ||
             gh release create "$GITHUB_REF_NAME" "olimpo-${GITHUB_REF_NAME#olimpo-v}.apk" --verify-tag --generate-notes
+
+  windows:
+    needs: app
+    runs-on: windows-2025
+    timeout-minutes: 30
+    environment: publicar
+    permissions: { contents: write }
+    defaults: { run: { shell: bash } }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with: { distribution: temurin, java-version: "25" }
+      - name: Test and build
+        run: ./gradlew --no-daemon :escritorio:test :escritorio:createDistributable
+      - name: Package and sign
+        env: { CLAVE: "${{ secrets.OLIMPO_WINDOWS_CLAVE }}" }
+        run: |
+          printf '%s\n' "$CLAVE" > "$RUNNER_TEMP/windows.pem"
+          python publicar/windows.py escritorio/build/compose/binaries/main/app/Olimpo "${GITHUB_REF_NAME#olimpo-v}" "$RUNNER_TEMP/windows.pem" salida
+          rm "$RUNNER_TEMP/windows.pem"
+      - name: Add it to the GitHub release
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          gh release upload "$GITHUB_REF_NAME" --clobber salida/*.zip
+          gh release upload "$GITHUB_REF_NAME" --clobber salida/olimpo-windows.json salida/olimpo-windows.json.firma
 
   repo:
     needs: app

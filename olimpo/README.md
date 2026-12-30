@@ -69,6 +69,15 @@ Desde el emulador la dirección es `http://10.0.2.2:18788`; el token es el de `d
 - En emulador Android 35 contra un clon real de Olimpo en M3 (`--tools-demo`): login, tarjetas en vivo por SSE, aprobación y rechazo con comentario, permiso revocado, acciones con `resultado_incierto` destacado, notificación con la app cerrada, rechazo desde la notificación (sin abrir la app; sin acción de aprobar), reconexión con daemon reiniciado y evento reproducido por `desde_seq`, tarjeta incompleta y tarjeta desconocida con aviso y Aprobar habilitado igual, falla al cargar el contenido de la acción con aviso y Aprobar habilitado, detalle de mail largo con lector completo, pago y pedido de permiso, token cifrado y ausente de preferencias en claro y de logcat.
 - Escritorio, contra Olimpo en contenedores con un modelo simulado: conectar, conversar, cortar, aprobar una tarjeta, aviso con la ventana cerrada, segunda apertura y consumo en reposo.
 
-## Publicación (F-Droid)
+## Publicación
 
-Misma repo de F-Droid y misma `REPO_CLAVE`, con etiqueta propia `olimpo-vX.Y.Z` y workflow `.github/workflows/publicar-olimpo.yml`. La clave de firma **de la app Olimpo es nueva y separada** de la de Hermes (`OLIMPO_APP_CLAVE_BASE64` / `OLIMPO_APP_CLAVE` en el environment `publicar`); no se crea ninguna clave ni se publica nada hasta que Santiago lo pida. La metadata F-Droid de `ar.casa.olimpo` y el soporte multi-app de `publicar/armar.py` ya están preparados; el workflow y la página de Hermes conservan su comportamiento para etiquetas `v*`.
+Una sola publicación sirve para las dos apps:
+
+1. Cambiar `olimpoVersion` en `gradle.properties` y commitear.
+2. Subir la etiqueta `olimpo-vX.Y.Z`.
+
+`.github/workflows/publicar-olimpo.yml` prueba, compila y firma. El APK va al mismo repo de F-Droid que Hermes; el paquete de Windows, a la versión de GitHub. Publicar requiere OK de Santiago.
+
+**Windows se actualiza sola.** Al abrir y cada una hora busca en las versiones de GitHub una `olimpo-v*` más nueva. Comprueba la firma Ed25519 del manifiesto (`olimpo-windows.json`) y el SHA-256 del paquete, lo deja al lado de la instalada y muestra el aviso. Al tocarlo se cierra, `actualizar.ps1` intercambia las carpetas y la vuelve a abrir. Si la nueva no abre en un minuto, vuelve la anterior y no se ofrece más esa versión (`version-fallida` en `%APPDATA%\Olimpo`). Sólo anda instalada, no desde Gradle.
+
+**Claves.** `publicar/crear-claves-olimpo.sh` crea en `~/claves-olimpo-app` la de Android (separada de la de Hermes) y la de Windows; con `subir` las carga en el environment `publicar` (`OLIMPO_APP_CLAVE_BASE64`, `OLIMPO_APP_CLAVE`, `OLIMPO_WINDOWS_CLAVE`). Sin ellas no se puede actualizar lo instalado: guardar una copia. Los environments `publicar` y `github-pages` tienen que aceptar etiquetas `olimpo-v*`.

@@ -14,10 +14,13 @@ dependencies {
     testImplementation("junit:junit:4.13.2")
 }
 
+fun dato(n: String) = providers.gradleProperty(n).get()
+
 compose.desktop.application {
     mainClass = "ar.casa.olimpo.EscritorioKt"
     // OpenGL: con Direct3D 12, el controlador de AMD deja un hilo girando y gasta medio núcleo aun con la ventana escondida.
     jvmArgs("--enable-native-access=ALL-UNNAMED", "-Xmx512m", "-Dskiko.renderApi=OPENGL")
+    jvmArgs("-Dolimpo.version=${dato("olimpoVersion")}", "-Dolimpo.publicaciones=${dato("olimpoPublicaciones")}", "-Dolimpo.firma=${dato("olimpoFirma")}")
     buildTypes.release.proguard.isEnabled = false
     nativeDistributions {
         targetFormats(TargetFormat.Exe)

@@ -13,6 +13,7 @@ import kotlin.coroutines.resumeWithException
 
 class PlataformaAndroid(private val app: Context) : Plataforma {
     private val prefs by lazy { app.getSharedPreferences("olimpo", Context.MODE_PRIVATE) }
+    override val version: String by lazy { app.packageManager.getPackageInfo(app.packageName, 0).versionName ?: "—" }
     private val caja by lazy { CajaSegura(app) }
 
     // Las primeras versiones guardaban cada valor con su tipo.

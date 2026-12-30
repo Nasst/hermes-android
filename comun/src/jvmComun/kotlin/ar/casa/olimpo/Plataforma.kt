@@ -12,6 +12,9 @@ import org.jetbrains.compose.resources.getString
 
 /** Lo que cada sistema hace a su manera. */
 interface Plataforma {
+    val version: String
+    val actualizador: Actualizador? get() = null
+
     fun leer(clave: String): String?
     /** Un valor nulo borra la clave. */
     fun guardar(vararg valores: Pair<String, String?>)

@@ -23,6 +23,8 @@ sealed interface Destino {
 }
 
 class PlataformaEscritorio(private val carpeta: Path) : Plataforma {
+    override val version: String = System.getProperty("olimpo.version") ?: "—"
+    override var actualizador by mutableStateOf<Actualizador?>(null)
     val bandeja = TrayState()
     var ultimoAviso: Destino? = null
     var enBandeja by mutableStateOf(false)

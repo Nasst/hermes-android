@@ -147,7 +147,7 @@ class ModeloTest {
         assertEquals(listOf("t1", "t2"), estado.pendientes.map { it.txt("id") })
         assertEquals(setOf("p1", "p2"), estado.permisosVigentes.map { it.txt("id") }.toSet())
         assertEquals(listOf("a2", "a1"), estado.listaAcciones.map { it.txt("id") })
-        assertEquals(EstadoDatos(), estadoDesdeSnapshot(JsonObject(emptyMap())))
+        assertEquals(EstadoDatos(servidorViejo = true), estadoDesdeSnapshot(JsonObject(emptyMap())))
     }
 
     @Test fun aplicarEventosYReconexion() {
@@ -172,6 +172,14 @@ class ModeloTest {
         val revocado = json("""{"id":"per_1","operacion":"responder_mail","estado_efectivo":"revocada"}""")
         estado = aplicarEvento(estado, EventoSse(14, "permiso.revocado", revocado, ""))
         assertTrue(estado.permisosVigentes.isEmpty())
+    }
+
+    @Test fun versiones() {
+        assertTrue(esMasNueva("0.10.0", "0.9.9"))
+        assertFalse(esMasNueva("0.1.0", "0.1.0"))
+        assertFalse(esMasNueva("rara", "0.1.0"))
+        assertTrue(estadoDesdeSnapshot(json("""{"ultimo_seq":1}""")).servidorViejo)
+        assertFalse(estadoDesdeSnapshot(json("""{"ultimo_seq":1,"api":7}""")).servidorViejo)
     }
 
     @Test fun secretosDelEstadoYAvisoDeOtroEquipo() {

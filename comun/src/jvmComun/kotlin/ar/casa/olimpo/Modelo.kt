@@ -134,6 +134,8 @@ data class EstadoDatos(
     /** Id del token con el que este equipo se conecta. */
     val appId: String? = null,
     val secretos: EstadoSecretos = EstadoSecretos(),
+    /** Olimpo es anterior a lo que necesita esta app. */
+    val servidorViejo: Boolean = false,
 ) {
     val pendientes: List<JsonObject>
         get() = tarjetas.values.filter { it.txt("estado") == "pendiente" }
@@ -149,6 +151,9 @@ data class EstadoDatos(
                 .thenByDescending { it.txt("id") ?: it.txt("accion_id") ?: "" }
         )
 }
+
+/** Subirlo cuando la app use algo que un Olimpo anterior no tiene (`VERSION_API` en el servidor). */
+const val API_MINIMA = 1L
 
 data class CambioSecreto(val seq: Long, val nombre: String, val borrado: Boolean, val appId: String?, val por: String?)
 
@@ -176,7 +181,8 @@ fun estadoDesdeSnapshot(json: JsonObject): EstadoDatos {
     val acciones = json.lista("acciones").mapNotNull { a -> a.txt("id")?.let { it to a } }.toMap()
     val seq = json["ultimo_seq"]?.jsonPrimitive?.longOrNull ?: 0L
     return EstadoDatos(tarjetas, permisos, acciones, seq, asistente = sesionAsistente(json)?.txt("id"),
-        appId = json.txt("app_id"), secretos = estadoSecretos(json.obj("secretos")))
+        appId = json.txt("app_id"), secretos = estadoSecretos(json.obj("secretos")),
+        servidorViejo = (json["api"]?.jsonPrimitive?.longOrNull ?: 0L) < API_MINIMA)
 }
 
 fun aplicarEvento(estado: EstadoDatos, ev: EventoSse): EstadoDatos {
