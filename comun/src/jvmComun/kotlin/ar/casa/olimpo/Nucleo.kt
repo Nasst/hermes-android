@@ -410,6 +410,23 @@ object Nucleo {
         datos = datos.copy(agenda = agenda)
     }
 
+    suspend fun prenderMail(valor: Boolean) {
+        val mail = estadoMail((red ?: throw RedCaida("sin conexión")).prenderMail(valor))
+        datos = datos.copy(mail = mail)
+    }
+
+    /** Con qué entran las apps de calendario. Lo nulo queda como está. Falso si la persona canceló la confirmación. */
+    suspend fun guardarAgenda(usuario: String?, clave: String?): Boolean {
+        if (!plataforma.confirmarIdentidad()) return false
+        val r = red ?: throw RedCaida("sin conexión")
+        usuario?.let { datos = datos.copy(agenda = estadoAgenda(r.elegirUsuarioAgenda(it))) }
+        clave?.let {
+            r.guardarSecreto(AGENDA_CLAVE, it, "")
+            datos = datos.copy(agenda = datos.agenda.copy(clave = true))
+        }
+        return true
+    }
+
     /** Trae lo nuevo de la conversación. Si ya se está trayendo, lo repite al terminar. */
     private fun refrescarChat() {
         chatCambio = true

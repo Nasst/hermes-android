@@ -33,7 +33,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 @Composable
-fun PantallaChat(borrador: String, alEscribir: (String) -> Unit, alAbrirTarjeta: (String) -> Unit, alAbrirSecretos: () -> Unit, alVerCharlas: (() -> Unit)?) {
+fun PantallaChat(borrador: String, alEscribir: (String) -> Unit, alAbrirTarjeta: (String) -> Unit, alCargar: (String) -> Unit, alVerCharlas: (() -> Unit)?) {
     val chat = Nucleo.chat
     val alcance = rememberCoroutineScope()
     var enviando by remember { mutableStateOf(false) }
@@ -67,7 +67,7 @@ fun PantallaChat(borrador: String, alEscribir: (String) -> Unit, alAbrirTarjeta:
                 Pendiente(Ic.escudo, pluralStringResource(Res.plurals.chat_tarjetas, esperando.size, esperando.size)) { alAbrirTarjeta(id) }
             }
             Nucleo.datos.secretos.faltan.firstOrNull()?.let {
-                Pendiente(Ic.candado, stringResource(Res.string.chat_falta_secreto, nombreSecreto(it)), alAbrirSecretos)
+                Pendiente(Ic.candado, stringResource(Res.string.chat_falta_secreto, nombreSecreto(it))) { alCargar(it) }
             }
             if (chat?.respondiendo == true) {
                 Row(Modifier.fillMaxWidth().padding(start = 6.dp), verticalAlignment = Alignment.CenterVertically) {

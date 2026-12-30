@@ -153,7 +153,7 @@ fun RaizOlimpo(tarjetaInicial: String?, alConsumirTarjeta: () -> Unit, abrirChat
     var ajustes by remember { mutableStateOf(false) }
     var secretos by remember { mutableStateOf(false) }
     var memoria by remember { mutableStateOf(false) }
-    var agenda by remember { mutableStateOf(false) }
+    var conexiones by remember { mutableStateOf(false) }
     var charlas by remember { mutableStateOf(false) }
     var pestana by remember { mutableIntStateOf(0) }
     var borrador by rememberSaveable { mutableStateOf("") }
@@ -171,15 +171,15 @@ fun RaizOlimpo(tarjetaInicial: String?, alConsumirTarjeta: () -> Unit, abrirChat
             ajustes = false
             secretos = false
             memoria = false
-            agenda = false
+            conexiones = false
             charlas = false
             pestana = 0
             Nucleo.abrirCharlaAvisada()
             alAbrirChat()
         }
     }
-    AlVolver(configurado && (detalle != null || ajustes || secretos || memoria || agenda || charlas)) {
-        if (secretos) secretos = false else if (memoria) memoria = false else if (agenda) agenda = false else if (ajustes) ajustes = false
+    AlVolver(configurado && (detalle != null || ajustes || secretos || memoria || conexiones || charlas)) {
+        if (secretos) secretos = false else if (memoria) memoria = false else if (conexiones) conexiones = false else if (ajustes) ajustes = false
         else if (detalle != null) detalle = null else charlas = false
     }
 
@@ -190,20 +190,20 @@ fun RaizOlimpo(tarjetaInicial: String?, alConsumirTarjeta: () -> Unit, abrirChat
             Angosta { PantallaSecretos(alVolver = { secretos = false }) }
         } else if (memoria) {
             Angosta { PantallaMemoria(alVolver = { memoria = false }) }
-        } else if (agenda) {
-            Angosta { PantallaAgenda(alVolver = { agenda = false }) }
+        } else if (conexiones) {
+            Angosta { PantallaConexiones(alVolver = { conexiones = false }) }
         } else if (ajustes) {
             Angosta {
                 PantallaAjustes(
                     alVolver = { ajustes = false }, alAbrirSecretos = { secretos = true },
-                    alAbrirMemoria = { memoria = true }, alAbrirAgenda = { agenda = true },
+                    alAbrirMemoria = { memoria = true }, alAbrirConexiones = { conexiones = true },
                 )
             }
         } else {
             val chat = @Composable { conBarra: Boolean ->
                 if (charlas && conBarra) ListaCharlas(alVolver = { charlas = false })
                 else PantallaChat(
-                    borrador, { borrador = it }, alAbrirTarjeta = { detalle = it }, alAbrirSecretos = { secretos = true },
+                    borrador, { borrador = it }, alAbrirTarjeta = { detalle = it }, alCargar = { if (esDeConexion(it)) conexiones = true else secretos = true },
                     alVerCharlas = if (conBarra) ({ charlas = true }) else null,
                 )
             }
@@ -361,12 +361,13 @@ fun Campo(
 }
 
 @Composable
-fun FilaSwitch(titulo: String, valor: Boolean, alCambiar: (Boolean) -> Unit) {
+fun FilaSwitch(titulo: String, valor: Boolean, activo: Boolean = true, alCambiar: (Boolean) -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         Txt(titulo, Modifier.weight(1f), tam = 15.0)
         Switch(
             checked = valor,
             onCheckedChange = alCambiar,
+            enabled = activo,
             colors = SwitchDefaults.colors(
                 checkedThumbColor = col.onacc, checkedTrackColor = col.acc,
                 uncheckedThumbColor = col.mut, uncheckedTrackColor = col.soft,
@@ -395,7 +396,7 @@ private fun PantallaEntrada() {
         Campo(direccion, { direccion = it }, stringResource(Res.string.direccion), tipo = KeyboardType.Uri, ejemplo = DIRECCION_EJEMPLO)
         Campo(token, { token = it }, stringResource(Res.string.token), clave = true, tipo = KeyboardType.Password)
         Txt(stringResource(Res.string.token_no_queda), tam = 13.0, color = col.mut)
-        FilaSwitch(stringResource(Res.string.avisos_segundo_plano), avisos, { avisos = it })
+        FilaSwitch(stringResource(Res.string.avisos_segundo_plano), avisos) { avisos = it }
         error?.let { Txt(it, tam = 14.5, color = col.danger) }
         BotonGrande(
             if (cargando) stringResource(Res.string.conectando) else stringResource(Res.string.conectar),
@@ -414,7 +415,7 @@ private fun PantallaEntrada() {
 }
 
 @Composable
-private fun PantallaAjustes(alVolver: () -> Unit, alAbrirSecretos: () -> Unit, alAbrirMemoria: () -> Unit, alAbrirAgenda: () -> Unit) {
+private fun PantallaAjustes(alVolver: () -> Unit, alAbrirSecretos: () -> Unit, alAbrirMemoria: () -> Unit, alAbrirConexiones: () -> Unit) {
     var direccion by remember { mutableStateOf(Nucleo.servidor) }
     var token by remember { mutableStateOf("") }
     var avisos by remember { mutableStateOf(Nucleo.segundoPlano) }
@@ -438,10 +439,10 @@ private fun PantallaAjustes(alVolver: () -> Unit, alAbrirSecretos: () -> Unit, a
                 clave = true, tipo = KeyboardType.Password,
             )
             Txt(stringResource(Res.string.token_no_queda), tam = 13.0, color = col.mut)
-            FilaSwitch(stringResource(Res.string.avisos_segundo_plano), avisos, {
+            FilaSwitch(stringResource(Res.string.avisos_segundo_plano), avisos) {
                 avisos = it
                 Nucleo.ponerSegundoPlano(it)
-            })
+            }
             error?.let { Txt(it, tam = 14.5, color = col.danger) }
             BotonGrande(
                 if (cargando) stringResource(Res.string.enviando) else stringResource(Res.string.guardar),
@@ -460,7 +461,7 @@ private fun PantallaAjustes(alVolver: () -> Unit, alAbrirSecretos: () -> Unit, a
                 }
             }
             BotonGrande(stringResource(Res.string.memoria), Modifier.fillMaxWidth(), principal = false, icono = Ic.nota, toque = alAbrirMemoria)
-            BotonGrande(stringResource(Res.string.agenda), Modifier.fillMaxWidth(), principal = false, icono = Ic.reloj, toque = alAbrirAgenda)
+            BotonGrande(stringResource(Res.string.conexiones), Modifier.fillMaxWidth(), principal = false, icono = Ic.rayo, toque = alAbrirConexiones)
             BotonGrande(stringResource(Res.string.secretos), Modifier.fillMaxWidth(), principal = false, icono = Ic.candado, toque = alAbrirSecretos)
             FilaVersion()
             BotonGrande(stringResource(Res.string.cerrar_sesion), Modifier.fillMaxWidth(), principal = false, activo = !cargando) {

@@ -182,6 +182,18 @@ class ModeloTest {
         assertFalse(estadoDesdeSnapshot(json("""{"ultimo_seq":1,"api":7}""")).servidorViejo)
     }
 
+    @Test fun mailDelEstadoYDireccionDeLaAgenda() {
+        val e = estadoDesdeSnapshot(json("""{"ultimo_seq":1,"mail":{"prendido":false,"completo":true},"agenda":{"disponible":true,"usuario":"ana","puerto":5232}}"""))
+        assertEquals(EstadoMail(prendido = false, completo = true), e.mail)
+        assertEquals("ana" to 5232, e.agenda.usuario to e.agenda.puerto)
+        assertEquals("http://127.0.0.1:5232", direccionAgenda("http://127.0.0.1:8788/", 5232))
+        assertEquals("http://127.0.0.1:5232", direccionAgenda("http://localhost:8788", 5232))
+        // Desde otro equipo no se llega, y un nombre que sólo empieza igual es otro equipo.
+        assertEquals(null, direccionAgenda("https://olimpo.ejemplo.ts.net/", 5232))
+        assertEquals(null, direccionAgenda("http://localhost.ejemplo.com/", 5232))
+        assertEquals(null, direccionAgenda("http://127.0.0.1:8788/", null))
+    }
+
     @Test fun agendaDelEstado() {
         val e = estadoDesdeSnapshot(json("""{"ultimo_seq":1,"agenda":{"disponible":true,"calendario":false,"tareas":true,"clave":false}}"""))
         assertEquals(EstadoAgenda(disponible = true, tareas = true), e.agenda)
