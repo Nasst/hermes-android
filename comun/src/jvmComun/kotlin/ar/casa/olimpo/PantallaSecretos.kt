@@ -23,11 +23,13 @@ fun nombreSecreto(nombre: String): String = when (nombre) {
     "modelo_api_key" -> stringResource(Res.string.secreto_modelo)
     MAIL_DIRECCION -> stringResource(Res.string.secreto_mail_direccion)
     "mail_clave" -> stringResource(Res.string.secreto_mail_clave)
+    AGENDA_CLAVE -> stringResource(Res.string.secreto_agenda_clave)
     else -> nombre
 }
 
 /** No es secreta: se ve mientras se escribe. */
 private const val MAIL_DIRECCION = "mail_direccion"
+private const val AGENDA_CLAVE = "agenda_clave"
 
 /** Cargar, reemplazar y borrar. Un valor guardado no se puede volver a ver: Olimpo no lo devuelve. */
 @Composable
@@ -71,7 +73,8 @@ fun PantallaSecretos(alVolver: () -> Unit) {
             error?.let { Txt(it, tam = 14.5, color = col.danger) }
             secretos.faltan.forEach { FilaSecreto(it, null, falta = true) { editando = it } }
             (secretos.opcionales - secretos.faltan.toSet()).forEach {
-                FilaSecreto(it, stringResource(Res.string.secreto_mail_para), falta = false) { editando = it }
+                val para = if (it == AGENDA_CLAVE) Res.string.secreto_agenda_clave_para else Res.string.secreto_mail_para
+                FilaSecreto(it, stringResource(para), falta = false) { editando = it }
             }
             lista?.forEach { s ->
                 val n = s.txt("nombre") ?: return@forEach
@@ -145,6 +148,7 @@ private fun FormularioSecreto(inicial: String, existente: JsonObject?, alCancela
                 lineas = if (nombre == MAIL_DIRECCION) 1 else 2,
             )
             if (nombre == "mail_clave") Txt(stringResource(Res.string.secreto_mail_clave_ayuda), tam = 14.0, color = col.mut)
+            if (nombre == AGENDA_CLAVE) Txt(stringResource(Res.string.secreto_agenda_clave_ayuda), tam = 14.0, color = col.mut)
             Campo(descripcion, { descripcion = it }, stringResource(Res.string.secreto_descripcion))
             Txt(stringResource(Res.string.secreto_no_se_ve), tam = 13.0, color = col.mut)
             error?.let { Txt(it, tam = 14.5, color = col.danger) }
