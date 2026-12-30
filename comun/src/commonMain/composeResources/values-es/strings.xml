@@ -285,6 +285,10 @@
     <string name="secreto_mail_clave">Clave del mail</string>
     <string name="secreto_mail_para">Opcional: para leer y responder tus mails</string>
     <string name="secreto_mail_clave_ayuda">En Gmail es una «contraseña de aplicación», no la de tu cuenta. Con la dirección y esta clave, el asistente ya puede leer mails.</string>
+    <string name="campo_cc">Copia</string>
+    <string name="campo_asunto">Asunto</string>
+    <string name="campo_atencion">Atención</string>
+    <string name="paso_preparar_mail">Preparar mail</string>
     <string name="secreto_agenda_clave">Clave del calendario y las tareas</string>
     <string name="secreto_agenda_clave_para">Opcional: para ver tu calendario y tus tareas en otras apps</string>
     <string name="secreto_agenda_clave_ayuda">Inventá una larga y usá la misma en las apps de calendario y tareas que conectes. Si la cambiás, cambiala también ahí.</string>

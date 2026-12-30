@@ -262,6 +262,7 @@ private fun FilaPaso(paso: PasoChat) {
             "mails_buscar" -> stringResource(Res.string.paso_mails_buscar)
             "mail_leer" -> stringResource(Res.string.paso_mail_leer)
             "preparar_respuesta" -> stringResource(Res.string.paso_preparar_respuesta)
+            "preparar_mail" -> stringResource(Res.string.paso_preparar_mail)
             "memoria_guardar" -> stringResource(Res.string.paso_memoria_guardar)
             "memoria_buscar" -> stringResource(Res.string.paso_memoria_buscar)
             "charlas_buscar" -> stringResource(Res.string.paso_charlas_buscar)
