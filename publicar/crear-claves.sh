@@ -3,7 +3,7 @@
 # Las contraseñas no se muestran. Si las claves ya existen, no las toca: solo vuelve a cargarlas.
 set -eu
 umask 077
-REPO=Nasst/hermes-android
+REPO=Nasst/olimpo-apps
 DONDE=${1:-$HOME/claves-hermes-android}
 if [ -d "C:/Program Files/Java/jdk-25.0.2/bin" ]; then PATH="/c/Program Files/Java/jdk-25.0.2/bin:$PATH"; fi
 command -v keytool >/dev/null || { echo "Falta keytool: instalá un JDK."; exit 1; }

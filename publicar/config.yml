@@ -1,7 +1,7 @@
-repo_url: https://nasst.github.io/hermes-android/fdroid/repo
-repo_name: Hermes and Olimpo for Android
-repo_description: Android clients for a self-hosted Hermes Agent and Olimpo.
-repo_icon: icono.png
+repo_url: https://nasst.github.io/olimpo-apps/fdroid/repo
+repo_name: Olimpo
+repo_description: Olimpo for Android, and Hermes for Android.
+repo_icon: icono-olimpo.png
 archive_older: 0
 repo_keyalias: repo
 keystore: {env: REPO_CLAVE_ARCHIVO}

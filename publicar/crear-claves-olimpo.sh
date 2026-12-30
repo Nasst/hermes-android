@@ -3,7 +3,7 @@
 # Las contraseñas no se muestran. Si ya existen, no las toca. Con «subir» las carga como secretos en GitHub.
 set -eu
 umask 077
-REPO=Nasst/hermes-android
+REPO=Nasst/olimpo-apps
 DONDE="$HOME/claves-olimpo-app"
 if [ -d "C:/Program Files/Java/jdk-25.0.2/bin" ]; then PATH="/c/Program Files/Java/jdk-25.0.2/bin:$PATH"; fi
 mkdir -p "$DONDE"
