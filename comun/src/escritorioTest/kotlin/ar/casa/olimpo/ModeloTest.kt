@@ -280,6 +280,20 @@ class ModeloTest {
         assertTrue(d.jsonAccion!!.contains(respuesta))
     }
 
+    @Test fun detalleDeUnMailNuevoMuestraATodosLosQueLoReciben() {
+        val accion = json(
+            """{"operacion":"enviar_mail","argumentos":{"para":["ana@x.com","beto@x.com"],"cc":["caro@x.com"],"asunto":"Hola","texto":"Va el informe"},
+                "objetivo":{"para":["ana@x.com","beto@x.com"],"cc":["caro@x.com"],"asunto":"Hola","adjuntos":false,"atencion":"Ojo con esto"}}""",
+        )
+        val d = construirDetalle(tarjetaAccion(operacion = "enviar_mail"), accion)
+        assertEquals("ana@x.com\nbeto@x.com", d.destinatario)
+        assertEquals("Va el informe", d.texto!!.completo)
+        assertEquals(
+            listOf(CampoLegible("cc", "caro@x.com"), CampoLegible("asunto", "Hola"), CampoLegible("atencion", "Ojo con esto")),
+            d.campos,
+        )
+    }
+
     @Test fun detalleMailLargoMuestraPrimerasLineasYBotonMailCompleto() {
         val largo = (1..8).joinToString("\n") { i ->
             ("Párrafo $i: " + "esto es una respuesta larga para probar que se muestra solo un adelanto. ".repeat(3)).trimEnd()

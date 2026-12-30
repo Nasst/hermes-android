@@ -284,6 +284,10 @@
     <string name="secreto_mail_direccion">Mail address</string>
     <string name="secreto_mail_clave">Mail password</string>
     <string name="secreto_mail_clave_ayuda">In Gmail this is an “app password”, not your account one. With the address and this password, the assistant can read mail.</string>
+    <string name="campo_cc">Cc</string>
+    <string name="campo_asunto">Subject</string>
+    <string name="campo_atencion">Heads up</string>
+    <string name="paso_preparar_mail">Draft email</string>
     <string name="secreto_agenda_clave">Calendar and tasks password</string>
     <string name="secreto_agenda_clave_ayuda">Make up a long one and use it in your apps too. If you change the username or password, change them there as well.</string>
     <string name="agenda">Calendar and tasks</string>
