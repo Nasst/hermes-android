@@ -327,6 +327,9 @@ data class DetalleModelo(
     val jsonAccion: String?,
 )
 
+private fun JsonObject.direcciones(clave: String): String? =
+    (this[clave] as? JsonArray)?.takeIf { it.isNotEmpty() }?.joinToString("\n") { valorLegible(it) }
+
 private fun camposExtra(obj: JsonObject?, excluir: Set<String>): List<CampoLegible> =
     obj?.entries?.filter { it.key !in excluir }?.map { (k, v) -> CampoLegible(k, valorLegible(v)) }.orEmpty()
 
@@ -390,7 +393,12 @@ fun construirDetalle(
             val cat = categoriaOperacion(operacion)
             val args = accion?.obj("argumentos")
             val objetivo = accion?.obj("objetivo") ?: datos?.obj("objetivo")
-            destinatario = objetivo?.txt("remitente") ?: args?.txt("destinatario") ?: args?.txt("remitente")
+            // `enviar_mail` puede ir a varios; las demás operaciones, a quien escribió.
+            destinatario = objetivo?.direcciones("para") ?: objetivo?.txt("remitente") ?: args?.txt("destinatario") ?: args?.txt("remitente")
+            // Lo que cambia la decisión va a la vista, no entre los datos técnicos.
+            for (clave in listOf("cc", "asunto", "atencion")) {
+                (objetivo?.direcciones(clave) ?: objetivo?.txt(clave))?.let { campos += CampoLegible(clave, it) }
+            }
             adjuntos = objetivo?.get("adjuntos")?.jsonPrimitive?.booleanOrNull
                 ?: args?.get("adjuntar")?.jsonPrimitive?.booleanOrNull
                 ?: args?.get("adjuntos")?.jsonPrimitive?.booleanOrNull
@@ -409,7 +417,7 @@ fun construirDetalle(
                     claveContenido = parContenido.first
                     texto = prepararTexto(parContenido.second, esCorreo = cat == CategoriaOperacion.CORREO)
                 }
-                val usadas = setOfNotNull(claveContenido, "destinatario", "remitente", "adjuntar", "adjuntos", "mail_id")
+                val usadas = setOfNotNull(claveContenido, "destinatario", "remitente", "adjuntar", "adjuntos", "mail_id", "para", "cc", "asunto", "responde_a")
                 campos += camposExtra(args, usadas)
             }
             if (texto == null) {

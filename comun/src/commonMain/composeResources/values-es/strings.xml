@@ -285,4 +285,8 @@
     <string name="secreto_mail_clave">Clave del mail</string>
     <string name="secreto_mail_para">Opcional: para leer y responder tus mails</string>
     <string name="secreto_mail_clave_ayuda">En Gmail es una «contraseña de aplicación», no la de tu cuenta. Con la dirección y esta clave, el asistente ya puede leer mails.</string>
+    <string name="campo_cc">Copia</string>
+    <string name="campo_asunto">Asunto</string>
+    <string name="campo_atencion">Atención</string>
+    <string name="paso_preparar_mail">Preparar mail</string>
 </resources>
