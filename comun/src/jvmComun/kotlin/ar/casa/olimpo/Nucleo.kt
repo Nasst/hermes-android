@@ -53,6 +53,10 @@ object Nucleo {
     private var refresco: Job? = null
     private var cargaChat: Job? = null
     private var chatCambio = false
+    private var envioMarcas: Job? = null
+    /** Marcas que faltan mandar: sin señal esperan acá, también si se cierra la app. */
+    var marcasPendientes by androidx.compose.runtime.mutableStateOf(emptyList<MarcaPendiente>())
+        private set
     private val notificadas = mutableSetOf<String>()
 
     val version: String get() = plataforma.version
@@ -67,6 +71,7 @@ object Nucleo {
         servidor = p.leer("servidor").orEmpty()
         segundoPlano = p.leer("segundo_plano") != "false"
         charla = p.leer("charla")
+        marcasPendientes = marcasDeTexto(p.leer("marcas_pendientes"))
         notificadas.clear()
         notificadas.addAll(p.leer("notificadas").orEmpty().split("\n").filter { it.isNotEmpty() })
         tieneToken = leerToken() != null
@@ -140,15 +145,16 @@ object Nucleo {
         charlaAvisada = null
         sinLeer = emptySet()
         sinAsistente = false
+        marcasPendientes = emptyList()
         notificadas.clear()
-        plataforma.guardar("notificadas" to null, "chat_visto" to null, "charla" to null, "secretos_visto" to null)
+        plataforma.guardar("notificadas" to null, "chat_visto" to null, "charla" to null, "secretos_visto" to null, "marcas_pendientes" to null)
         plataforma.borrarAvisos()
     }
 
     fun cerrarSesion() {
         detenerConexion()
         plataforma.borrarToken()
-        plataforma.guardar("servidor" to null, "notificadas" to null, "chat_visto" to null, "charla" to null, "secretos_visto" to null)
+        plataforma.guardar("servidor" to null, "notificadas" to null, "chat_visto" to null, "charla" to null, "secretos_visto" to null, "marcas_pendientes" to null)
         servidor = ""
         tieneToken = false
         datos = EstadoDatos()
@@ -158,6 +164,7 @@ object Nucleo {
         charlaAvisada = null
         sinLeer = emptySet()
         sinAsistente = false
+        marcasPendientes = emptyList()
         notificadas.clear()
         conexion = EstadoConexion.SIN_CONFIG
         problema = null
@@ -187,6 +194,8 @@ object Nucleo {
         refresco = null
         cargaChat?.cancel()
         cargaChat = null
+        envioMarcas?.cancel()
+        envioMarcas = null
         trabajo?.cancel()
         trabajo = null
         red?.cancelarEventos()
@@ -205,6 +214,7 @@ object Nucleo {
                 conexion = EstadoConexion.EN_VIVO
                 problema = null
                 espera = 900L
+                mandarMarcas()
                 r.leerEventos(datos.ultimoSeq) { ev ->
                     if (ev.evento == "resync") throw SenalRefresco()
                     withContext(Dispatchers.Main.immediate) { procesarEvento(ev) }
@@ -450,6 +460,43 @@ object Nucleo {
     suspend fun abortar() {
         val r = red ?: throw RedCaida("sin conexión")
         r.abortar(chat?.sesionId ?: return)
+    }
+
+    // ---- marcas
+
+    /** Marca una respuesta de la charla abierta, la completa, o la saca si `marca` es nula. Nunca espera a la red. */
+    fun marcar(entry: String, marca: Marca?) {
+        val sesion = chat?.sesionId ?: return
+        ponerPendientes(sumarPendiente(marcasPendientes, MarcaPendiente(sesion, entry, marca)))
+        mandarMarcas()
+    }
+
+    private fun ponerPendientes(cola: List<MarcaPendiente>) {
+        marcasPendientes = cola
+        plataforma.guardar("marcas_pendientes" to marcasATexto(cola))
+    }
+
+    /** Si falla la red se vuelve a probar al reconectar o con la próxima marca. */
+    private fun mandarMarcas() {
+        if (envioMarcas?.isActive == true) return
+        envioMarcas = alcance.launch {
+            while (true) {
+                val r = red ?: return@launch
+                val p = marcasPendientes.firstOrNull() ?: return@launch
+                try {
+                    r.marcar(p)
+                } catch (e: ErrorApi) {
+                    if (e.codigo >= 500) return@launch
+                    aviso = mensajeError(e) // Olimpo no la acepta: insistir no sirve
+                } catch (_: IOException) {
+                    return@launch
+                }
+                chat = chat?.let { c -> if (c.sesionId == p.sesion) c.copy(marcas = c.marcas?.let { aplicarMarca(it, p) }) else c }
+                // Si mientras tanto se cambió, queda lo nuevo para la próxima vuelta.
+                ponerPendientes(marcasPendientes - p)
+                refrescarChat()
+            }
+        }
     }
 
     // ---- acciones puntuales

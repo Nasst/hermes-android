@@ -101,6 +101,25 @@ class ModeloChatTest {
     }
 
     @Test
+    fun `una marca se ve al tocarla y sigue si todavia no llego a Olimpo`() {
+        val sinMarcas = sumarSesion(null, vista(hola, listo))
+        assertNull(marcasVisibles(sinMarcas, emptyList())) // un Olimpo anterior: no se ofrece
+        val vista = JsonObject(vista(hola, listo) + ("marcas" to Json.parseToJsonElement("""[{"entry_id":"m2","motivo":"esta_mal","comentario":null,"estado":"pendiente"}]""")))
+        val chat = sumarSesion(null, vista)
+        assertEquals(mapOf("m2" to Marca("esta_mal")), marcasVisibles(chat, emptyList()))
+        val otra = MarcaPendiente("ses_2", "m2", Marca("no_sirvio"))
+        var cola = sumarPendiente(listOf(otra), MarcaPendiente("ses_1", "m2", Marca("esta_mal", "era \"mañana\"\nno hoy")))
+        assertEquals("era \"mañana\"\nno hoy", marcasVisibles(chat, cola)?.get("m2")?.comentario)
+        assertEquals(cola, marcasDeTexto(marcasATexto(cola)))
+        cola = sumarPendiente(cola, MarcaPendiente("ses_1", "m2", null))
+        assertEquals(2, cola.size)
+        assertEquals(emptyMap<String, Marca>(), marcasVisibles(chat, cola))
+        assertEquals(cola, marcasDeTexto(marcasATexto(cola)))
+        assertNull(marcasATexto(emptyList()))
+        assertTrue(marcasDeTexto("roto").isEmpty() && marcasDeTexto(null).isEmpty())
+    }
+
+    @Test
     fun `los eventos del chat no piden refrescar todo`() {
         val ev = EventoSse(5, "sesion.entry", json("""{"sesion_id":"ses_1","seq":5}"""), "")
         assertFalse(aplicarEvento(EstadoDatos(ultimoSeq = 1), ev).necesitaRefresco)

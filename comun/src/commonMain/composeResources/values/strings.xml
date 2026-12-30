@@ -194,6 +194,15 @@
     </plurals>
 
     <!-- Chat -->
+    <string name="marca_poner">Flag this reply</string>
+    <string name="marca_puesta">Flagged reply: see options</string>
+    <string name="marca_entendio_mal">It misunderstood me</string>
+    <string name="marca_esta_mal">It is wrong</string>
+    <string name="marca_no_sirvio">Not useful</string>
+    <string name="marca_comentar">Comment</string>
+    <string name="marca_sacar">Remove flag</string>
+    <string name="marca_comentario">What was wrong?</string>
+    <string name="marca_guardar">Save</string>
     <string name="chat_vacio">Write to the assistant to get started.</string>
     <string name="chat_cargando">Loading the conversation…</string>
     <string name="chat_sin_asistente">This Olimpo has no assistant yet.</string>
