@@ -5,6 +5,9 @@ import org.junit.Assume.assumeTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
+import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.unit.dp
+import java.awt.Rectangle
 import kotlin.io.path.*
 
 class PlataformaEscritorioTest {
@@ -28,5 +31,11 @@ class PlataformaEscritorioTest {
         assertEquals("token-de-ejemplo", abrir().leerToken())
         abrir().borrarToken()
         assertNull(abrir().leerToken())
+    }
+
+    @Test fun laVentanaEntraEnLaPantalla() {
+        assertEquals(DpSize(1180.dp, 800.dp), tamanoInicial(Rectangle(0, 0, 1920, 1040)))
+        val chica = tamanoInicial(Rectangle(0, 0, 1280, 672)) // 1920×1080 al 150 %
+        assertTrue(chica.width < 1280.dp && chica.height < 672.dp)
     }
 }

@@ -4,12 +4,15 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.graphics.painter.BitmapPainter
 import androidx.compose.ui.input.key.*
 import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.*
 import ar.casa.olimpo.recursos.*
 import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.decodeToImageBitmap
 import org.jetbrains.compose.resources.stringResource
+import java.awt.GraphicsEnvironment
+import java.awt.Rectangle
 import java.nio.channels.FileChannel
 import java.nio.file.Path
 import java.nio.file.StandardOpenOption.CREATE
@@ -19,6 +22,9 @@ import kotlin.io.path.*
 private fun carpetaDatos(): Path =
     (System.getenv("OLIMPO_APP_DATOS")?.let(::Path) ?: (Path(System.getenv("APPDATA") ?: System.getProperty("user.home")) / "Olimpo"))
         .createDirectories()
+
+/** Tamaño inicial: cómodo, pero siempre con la barra de título a la vista. [area] es la pantalla sin la barra de tareas. */
+fun tamanoInicial(area: Rectangle) = DpSize(minOf(1180, area.width * 94 / 100).dp, minOf(800, area.height * 94 / 100).dp)
 
 fun main() {
     val carpeta = carpetaDatos()
@@ -39,7 +45,8 @@ fun main() {
         var alFrente by remember { mutableIntStateOf(0) }
         var tarjeta by remember { mutableStateOf<String?>(null) }
         var abrirChat by remember { mutableStateOf(false) }
-        val ventana = rememberWindowState(width = 1180.dp, height = 800.dp, position = WindowPosition(androidx.compose.ui.Alignment.Center))
+        val area = remember { GraphicsEnvironment.getLocalGraphicsEnvironment().maximumWindowBounds }
+        val ventana = rememberWindowState(size = tamanoInicial(area), position = WindowPosition(androidx.compose.ui.Alignment.Center))
 
         fun mostrar() {
             abierta = true
@@ -83,7 +90,7 @@ fun main() {
             state = ventana, visible = abierta, title = "Olimpo", icon = icono,
             onKeyEvent = { it.type == KeyEventType.KeyDown && it.key == Key.Escape && volverAtras() },
         ) {
-            LaunchedEffect(Unit) { window.minimumSize = java.awt.Dimension(420, 560) }
+            LaunchedEffect(Unit) { window.minimumSize = java.awt.Dimension(minOf(420, area.width), minOf(560, area.height)) }
             LaunchedEffect(alFrente) { if (alFrente > 0) { window.toFront(); window.requestFocus() } }
             val mirando = abierta && LocalWindowInfo.current.isWindowFocused
             LaunchedEffect(mirando) { Nucleo.visible = mirando }
