@@ -39,6 +39,14 @@ object Nucleo {
     var sinAsistente by androidx.compose.runtime.mutableStateOf(false)
         private set
 
+    /** La charla elegida; el chat puede tardar un momento más en llegar. */
+    var charla by androidx.compose.runtime.mutableStateOf<String?>(null)
+        private set
+    /** Charlas con una respuesta que llegó mientras se miraba otra cosa. */
+    var sinLeer by androidx.compose.runtime.mutableStateOf<Set<String>>(emptySet())
+        private set
+    private var charlaAvisada: String? = null
+
     private var iniciado = false
     private var red: RedOlimpo? = null
     private var trabajo: Job? = null
@@ -58,6 +66,7 @@ object Nucleo {
         plataforma = p
         servidor = p.leer("servidor").orEmpty()
         segundoPlano = p.leer("segundo_plano") != "false"
+        charla = p.leer("charla")
         notificadas.clear()
         notificadas.addAll(p.leer("notificadas").orEmpty().split("\n").filter { it.isNotEmpty() })
         tieneToken = leerToken() != null
@@ -127,21 +136,27 @@ object Nucleo {
         datos = EstadoDatos()
         ultimaActualizacion = null
         chat = null
+        charla = null
+        charlaAvisada = null
+        sinLeer = emptySet()
         sinAsistente = false
         notificadas.clear()
-        plataforma.guardar("notificadas" to null, "chat_visto" to null, "secretos_visto" to null)
+        plataforma.guardar("notificadas" to null, "chat_visto" to null, "charla" to null, "secretos_visto" to null)
         plataforma.borrarAvisos()
     }
 
     fun cerrarSesion() {
         detenerConexion()
         plataforma.borrarToken()
-        plataforma.guardar("servidor" to null, "notificadas" to null, "chat_visto" to null, "secretos_visto" to null)
+        plataforma.guardar("servidor" to null, "notificadas" to null, "chat_visto" to null, "charla" to null, "secretos_visto" to null)
         servidor = ""
         tieneToken = false
         datos = EstadoDatos()
         ultimaActualizacion = null
         chat = null
+        charla = null
+        charlaAvisada = null
+        sinLeer = emptySet()
         sinAsistente = false
         notificadas.clear()
         conexion = EstadoConexion.SIN_CONFIG
@@ -228,7 +243,11 @@ object Nucleo {
         val nuevo = aplicarEvento(datos, ev)
         datos = nuevo
         val payload = ev.data
-        if (ev.evento.startsWith("sesion.") && payload?.txt("sesion_id") == nuevo.asistente) refrescarChat()
+        val sesion = payload?.txt("sesion_id")
+        if (ev.evento.startsWith("sesion.") && sesion != null) {
+            if (sesion == charla) refrescarChat()
+            else if (ev.evento == "sesion.entry" && payload.txt("rol") == "asistente") alcance.launch { mirarOtraCharla(sesion, payload.seq()) }
+        }
         if (ev.evento.startsWith("tarjeta.") && payload?.txt("id") != null) {
             val id = payload.txt("id")!!
             if (payload.txt("estado") == "pendiente") notificarSiNueva(payload) else cancelarNotificada(id)
@@ -238,7 +257,9 @@ object Nucleo {
 
     private fun aplicarSnapshot(nuevo: EstadoDatos) {
         datos = nuevo.copy(necesitaRefresco = false)
-        sinAsistente = nuevo.asistente == null
+        sinAsistente = nuevo.charlas.isEmpty()
+        val actual = charlaAMostrar(nuevo.charlas, charla)
+        if (actual != null && actual != charla) elegirCharla(actual)
         avisarSecretoAjeno(nuevo)
         refrescarChat()
         ultimaActualizacion = System.currentTimeMillis()
@@ -326,6 +347,56 @@ object Nucleo {
 
     // ---- chat
 
+    fun elegirCharla(id: String) {
+        if (id != charla) {
+            charla = id
+            chat = null
+            plataforma.guardar("charla" to id)
+        }
+        sinLeer = sinLeer - id
+        refrescarChat()
+    }
+
+    /** Al tocar el aviso de una respuesta: la charla de donde vino, si no era la que estaba abierta. */
+    fun abrirCharlaAvisada() {
+        charlaAvisada?.let(::elegirCharla)
+        charlaAvisada = null
+    }
+
+    suspend fun nuevaCharla() {
+        val id = (red ?: throw RedCaida("sin conexión")).nuevaCharla().txt("id") ?: return
+        refrescarAhora() // para que ya esté en la lista
+        elegirCharla(id)
+    }
+
+    suspend fun cambiarCharla(id: String, titulo: String? = null, archivada: Boolean? = null) {
+        (red ?: throw RedCaida("sin conexión")).cambiarCharla(id, titulo, archivada)
+        refrescarAhora()
+        if (archivada == true && id == charla) charlaAMostrar(datos.charlas, null)?.let(::elegirCharla)
+    }
+
+    /** Llegó algo a una charla que no está abierta: si es la respuesta final, se marca y se avisa. */
+    private suspend fun mirarOtraCharla(id: String, seq: Long) {
+        val r = red ?: return
+        if (datos.charlas.none { it.id == id }) return // la atiende otro agente
+        val entry = try {
+            r.sesion(id, seq - 1).lista("entries").firstOrNull { it.seq() == seq }
+        } catch (_: IOException) {
+            return // al abrirla se ve igual
+        }
+        if (entry == null || !esRespuestaFinal(entry) || id == charla) return
+        sinLeer = sinLeer + id
+        if (!visible) {
+            charlaAvisada = id
+            plataforma.avisarRespuesta(entry.obj("datos")?.txt("texto").orEmpty())
+        }
+    }
+
+    suspend fun memoria(): List<JsonObject> = (red ?: throw RedCaida("sin conexión")).memoria()
+    suspend fun nota(nombre: String): List<JsonObject> = (red ?: throw RedCaida("sin conexión")).nota(nombre)
+    suspend fun borrarNota(nombre: String) = (red ?: throw RedCaida("sin conexión")).borrarNota(nombre)
+    suspend fun restaurarNota(nombre: String, version: Long) = (red ?: throw RedCaida("sin conexión")).restaurarNota(nombre, version)
+
     /** Trae lo nuevo de la conversación. Si ya se está trayendo, lo repite al terminar. */
     private fun refrescarChat() {
         chatCambio = true
@@ -335,10 +406,15 @@ object Nucleo {
             while (chatCambio) {
                 chatCambio = false
                 val r = red ?: return@launch
-                val id = datos.asistente ?: run { chat = null; return@launch }
+                val id = charla ?: run { chat = null; return@launch }
                 val antes = chat?.takeIf { it.sesionId == id }
                 try {
-                    chat = sumarSesion(antes, r.sesion(id, antes?.ultimoSeq ?: 0L))
+                    val nuevo = sumarSesion(antes, r.sesion(id, antes?.ultimoSeq ?: 0L))
+                    if (id != charla) { // se eligió otra mientras tanto
+                        chatCambio = true
+                        continue
+                    }
+                    chat = nuevo
                     marcarVistoOAvisar()
                     espera = 1000L
                 } catch (e: CancellationException) {
@@ -357,9 +433,9 @@ object Nucleo {
     private fun marcarVistoOAvisar() {
         val c = chat ?: return
         val visto = plataforma.leer("chat_visto")?.toLongOrNull()
-        if (!visible) respuestaSinVer(c, visto)?.let { plataforma.avisarRespuesta(it.obj("datos")?.txt("texto").orEmpty()) }
+        if (!visible) respuestaSinVer(c, visto)?.let { charlaAvisada = null; plataforma.avisarRespuesta(it.obj("datos")?.txt("texto").orEmpty()) }
         // Lo avisado también cuenta como visto: no se avisa dos veces.
-        if (visto == null || c.ultimoSeq != visto) plataforma.guardar("chat_visto" to c.ultimoSeq.toString())
+        if (visto == null || c.ultimoSeq > visto) plataforma.guardar("chat_visto" to c.ultimoSeq.toString())
     }
 
     suspend fun escribir(texto: String) {
@@ -367,7 +443,7 @@ object Nucleo {
         val id = chat?.sesionId ?: throw RedCaida("sin conexión")
         val mensaje = r.escribir(id, texto)
         // Se muestra enseguida; al tomarlo la cabeza pasa a ser una entrada con el mismo id.
-        chat = chat?.let { it.copy(pendientes = it.pendientes + mensaje, estadoCabeza = "idle", detalleCabeza = null) }
+        if (chat?.sesionId == id) chat = chat?.let { it.copy(pendientes = it.pendientes + mensaje, estadoCabeza = "idle", detalleCabeza = null) }
         refrescarChat()
     }
 

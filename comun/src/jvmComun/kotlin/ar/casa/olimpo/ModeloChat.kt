@@ -33,6 +33,20 @@ fun esRespuestaFinal(entry: JsonObject): Boolean = entry.txt("rol") == "asistent
 /** El asistente permanente: la sesión de asistente más antigua. El servidor las manda de nueva a vieja. */
 fun sesionAsistente(snapshot: JsonObject): JsonObject? = snapshot.lista("sesiones").lastOrNull { it.txt("tipo") == "asistente" }
 
+data class Charla(val id: String, val titulo: String?, val actualizada: String, val archivada: Boolean)
+
+/** Las charlas del asistente permanente, de la más reciente a la más vieja. Las de otros agentes no van. */
+fun charlasDe(snapshot: JsonObject): List<Charla> {
+    val entorno = sesionAsistente(snapshot)?.txt("entorno_id") ?: return emptyList()
+    return snapshot.lista("sesiones").filter { it.txt("entorno_id") == entorno && it.txt("tipo") == "asistente" }.mapNotNull {
+        Charla(it.txt("id") ?: return@mapNotNull null, it.txt("titulo"), it.txt("actualizada_en").orEmpty(), it.txt("estado") == "archivada")
+    }.sortedByDescending { it.actualizada }
+}
+
+/** La que se muestra: la elegida si sigue estando; si no, la más reciente sin archivar. */
+fun charlaAMostrar(charlas: List<Charla>, elegida: String?): String? =
+    (charlas.firstOrNull { it.id == elegida } ?: charlas.firstOrNull { !it.archivada } ?: charlas.firstOrNull())?.id
+
 /** Suma lo que trajo `GET /v1/sesiones/{id}`; repetir entradas ya vistas no las duplica. */
 fun sumarSesion(antes: ChatDatos?, vista: JsonObject): ChatDatos {
     val previas = antes?.entries.orEmpty()

@@ -130,7 +130,7 @@ data class EstadoDatos(
     val ultimoSeq: Long = 0,
     val necesitaRefresco: Boolean = false,
     val eventosDesconocidos: Set<String> = emptySet(),
-    val asistente: String? = null,
+    val charlas: List<Charla> = emptyList(),
     /** Id del token con el que este equipo se conecta. */
     val appId: String? = null,
     val secretos: EstadoSecretos = EstadoSecretos(),
@@ -153,12 +153,15 @@ data class EstadoDatos(
 }
 
 /** Subirlo cuando la app use algo que un Olimpo anterior no tiene (`VERSION_API` en el servidor). */
-const val API_MINIMA = 1L
+const val API_MINIMA = 2L
 
 data class CambioSecreto(val seq: Long, val nombre: String, val borrado: Boolean, val appId: String?, val por: String?)
 
 /** Qué puede hacer este equipo con los secretos y cuáles necesita Olimpo y no tiene. Nunca hay valores. */
-data class EstadoSecretos(val puede: Boolean = false, val faltan: List<String> = emptyList(), val cambio: CambioSecreto? = null)
+data class EstadoSecretos(val puede: Boolean = false, val faltan: List<String> = emptyList(), val opcionales: List<String> = emptyList(), val cambio: CambioSecreto? = null)
+
+private fun JsonObject?.textos(clave: String): List<String> =
+    (this?.get(clave) as? JsonArray).orEmpty().mapNotNull { (it as? JsonPrimitive)?.contentOrNull }
 
 private fun estadoSecretos(json: JsonObject?): EstadoSecretos {
     val c = json?.obj("ultimo_cambio")
@@ -166,7 +169,8 @@ private fun estadoSecretos(json: JsonObject?): EstadoSecretos {
     val nombre = c?.txt("nombre")
     return EstadoSecretos(
         puede = json?.txt("puede") == "true",
-        faltan = (json?.get("faltan") as? JsonArray).orEmpty().mapNotNull { (it as? JsonPrimitive)?.contentOrNull },
+        faltan = json.textos("faltan"),
+        opcionales = json.textos("opcionales"),
         cambio = if (seq != null && nombre != null) CambioSecreto(seq, nombre, c.txt("tipo") == "secreto.borrado", c.txt("app_id"), c.txt("por")) else null,
     )
 }
@@ -180,7 +184,7 @@ fun estadoDesdeSnapshot(json: JsonObject): EstadoDatos {
     val permisos = json.lista("permisos").mapNotNull { p -> p.txt("id")?.let { it to p } }.toMap()
     val acciones = json.lista("acciones").mapNotNull { a -> a.txt("id")?.let { it to a } }.toMap()
     val seq = json["ultimo_seq"]?.jsonPrimitive?.longOrNull ?: 0L
-    return EstadoDatos(tarjetas, permisos, acciones, seq, asistente = sesionAsistente(json)?.txt("id"),
+    return EstadoDatos(tarjetas, permisos, acciones, seq, charlas = charlasDe(json),
         appId = json.txt("app_id"), secretos = estadoSecretos(json.obj("secretos")),
         servidorViejo = (json["api"]?.jsonPrimitive?.longOrNull ?: 0L) < API_MINIMA)
 }
@@ -208,7 +212,7 @@ fun aplicarEvento(estado: EstadoDatos, ev: EventoSse): EstadoDatos {
         "sesion.entry", "sesion.mensaje", "sesion.estado", "sesion.abortar", "modelo.uso" -> base
         else -> {
             // accion.*, secreto.*, mensaje.encolado o eventos nuevos: refrescamos el snapshot sin fallar.
-            val conocidosSinMerge = ev.evento.startsWith("accion.") || ev.evento.startsWith("sesion.") || ev.evento.startsWith("secreto.") || ev.evento == "mensaje.encolado"
+            val conocidosSinMerge = ev.evento.startsWith("accion.") || ev.evento.startsWith("sesion.") || ev.evento.startsWith("secreto.") || ev.evento.startsWith("memoria.") || ev.evento == "mensaje.encolado"
             val desconocidos = if (conocidosSinMerge) base.eventosDesconocidos
             else (base.eventosDesconocidos + ev.evento).let { if (it.size > 60) it.toList().takeLast(60).toSet() else it }
             base.copy(necesitaRefresco = true, eventosDesconocidos = desconocidos)

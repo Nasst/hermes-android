@@ -152,6 +152,8 @@ fun RaizOlimpo(tarjetaInicial: String?, alConsumirTarjeta: () -> Unit, abrirChat
     var detalle by remember { mutableStateOf<String?>(null) }
     var ajustes by remember { mutableStateOf(false) }
     var secretos by remember { mutableStateOf(false) }
+    var memoria by remember { mutableStateOf(false) }
+    var charlas by remember { mutableStateOf(false) }
     var pestana by remember { mutableIntStateOf(0) }
     var borrador by rememberSaveable { mutableStateOf("") }
     val conTeclado = WindowInsets.ime.getBottom(LocalDensity.current) > 0
@@ -167,12 +169,16 @@ fun RaizOlimpo(tarjetaInicial: String?, alConsumirTarjeta: () -> Unit, abrirChat
             detalle = null
             ajustes = false
             secretos = false
+            memoria = false
+            charlas = false
             pestana = 0
+            Nucleo.abrirCharlaAvisada()
             alAbrirChat()
         }
     }
-    AlVolver(configurado && (detalle != null || ajustes || secretos)) {
-        if (secretos) secretos = false else if (ajustes) ajustes = false else detalle = null
+    AlVolver(configurado && (detalle != null || ajustes || secretos || memoria || charlas)) {
+        if (secretos) secretos = false else if (memoria) memoria = false else if (ajustes) ajustes = false
+        else if (detalle != null) detalle = null else charlas = false
     }
 
     Box(Modifier.fillMaxSize().background(col.bg).systemBarsPadding().imePadding()) {
@@ -180,15 +186,28 @@ fun RaizOlimpo(tarjetaInicial: String?, alConsumirTarjeta: () -> Unit, abrirChat
             Angosta { PantallaEntrada() }
         } else if (secretos) {
             Angosta { PantallaSecretos(alVolver = { secretos = false }) }
+        } else if (memoria) {
+            Angosta { PantallaMemoria(alVolver = { memoria = false }) }
         } else if (ajustes) {
-            Angosta { PantallaAjustes(alVolver = { ajustes = false }, alAbrirSecretos = { secretos = true }) }
+            Angosta { PantallaAjustes(alVolver = { ajustes = false }, alAbrirSecretos = { secretos = true }, alAbrirMemoria = { memoria = true }) }
         } else {
-            val chat = @Composable { PantallaChat(borrador, { borrador = it }, alAbrirTarjeta = { detalle = it }, alAbrirSecretos = { secretos = true }) }
+            val chat = @Composable { conBarra: Boolean ->
+                if (charlas && conBarra) ListaCharlas(alVolver = { charlas = false })
+                else PantallaChat(
+                    borrador, { borrador = it }, alAbrirTarjeta = { detalle = it }, alAbrirSecretos = { secretos = true },
+                    alVerCharlas = if (conBarra) ({ charlas = true }) else null,
+                )
+            }
             BoxWithConstraints {
+                val conLista = maxWidth >= 1100.dp && !Nucleo.sinAsistente
                 if (maxWidth >= 840.dp) Row(Modifier.fillMaxSize()) {
+                    if (conLista) {
+                        Box(Modifier.width(250.dp)) { ListaCharlas(alVolver = null) }
+                        Box(Modifier.width(1.dp).fillMaxHeight().background(col.line))
+                    }
                     Column(Modifier.weight(1.3f)) {
                         BarraSuperior(alAjustes = { ajustes = true })
-                        Box(Modifier.weight(1f).fillMaxWidth(), Alignment.TopCenter) { Box(Modifier.widthIn(max = 860.dp)) { chat() } }
+                        Box(Modifier.weight(1f).fillMaxWidth(), Alignment.TopCenter) { Box(Modifier.widthIn(max = 860.dp)) { chat(!conLista) } }
                     }
                     Box(Modifier.width(1.dp).fillMaxHeight().background(col.line))
                     Box(Modifier.weight(1f)) {
@@ -196,7 +215,7 @@ fun RaizOlimpo(tarjetaInicial: String?, alConsumirTarjeta: () -> Unit, abrirChat
                     }
                 } else Column(Modifier.fillMaxSize()) {
                     if (detalle == null) BarraSuperior(alAjustes = { ajustes = true })
-                    PanelTareas(detalle, pestana, conChat = true, conBarra = !conTeclado, { detalle = it }, { pestana = it }, chat)
+                    PanelTareas(detalle, pestana, conChat = true, conBarra = !conTeclado, { detalle = it }, { pestana = it }) { chat(true) }
                 }
             }
         }
@@ -386,7 +405,7 @@ private fun PantallaEntrada() {
 }
 
 @Composable
-private fun PantallaAjustes(alVolver: () -> Unit, alAbrirSecretos: () -> Unit) {
+private fun PantallaAjustes(alVolver: () -> Unit, alAbrirSecretos: () -> Unit, alAbrirMemoria: () -> Unit) {
     var direccion by remember { mutableStateOf(Nucleo.servidor) }
     var token by remember { mutableStateOf("") }
     var avisos by remember { mutableStateOf(Nucleo.segundoPlano) }
@@ -431,6 +450,7 @@ private fun PantallaAjustes(alVolver: () -> Unit, alAbrirSecretos: () -> Unit) {
                     }
                 }
             }
+            BotonGrande(stringResource(Res.string.memoria), Modifier.fillMaxWidth(), principal = false, icono = Ic.nota, toque = alAbrirMemoria)
             BotonGrande(stringResource(Res.string.secretos), Modifier.fillMaxWidth(), principal = false, icono = Ic.candado, toque = alAbrirSecretos)
             FilaVersion()
             BotonGrande(stringResource(Res.string.cerrar_sesion), Modifier.fillMaxWidth(), principal = false, activo = !cargando) {

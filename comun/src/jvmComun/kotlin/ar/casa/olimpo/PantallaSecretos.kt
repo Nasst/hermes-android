@@ -19,7 +19,15 @@ import org.jetbrains.compose.resources.stringResource
 
 /** Nombre entendible de los secretos que usa Olimpo; los demás se muestran tal cual. */
 @Composable
-fun nombreSecreto(nombre: String): String = if (nombre == "modelo_api_key") stringResource(Res.string.secreto_modelo) else nombre
+fun nombreSecreto(nombre: String): String = when (nombre) {
+    "modelo_api_key" -> stringResource(Res.string.secreto_modelo)
+    MAIL_DIRECCION -> stringResource(Res.string.secreto_mail_direccion)
+    "mail_clave" -> stringResource(Res.string.secreto_mail_clave)
+    else -> nombre
+}
+
+/** No es secreta: se ve mientras se escribe. */
+private const val MAIL_DIRECCION = "mail_direccion"
 
 /** Cargar, reemplazar y borrar. Un valor guardado no se puede volver a ver: Olimpo no lo devuelve. */
 @Composable
@@ -62,6 +70,9 @@ fun PantallaSecretos(alVolver: () -> Unit) {
             Txt(stringResource(Res.string.secretos_ayuda), tam = 14.0, color = col.mut)
             error?.let { Txt(it, tam = 14.5, color = col.danger) }
             secretos.faltan.forEach { FilaSecreto(it, null, falta = true) { editando = it } }
+            (secretos.opcionales - secretos.faltan.toSet()).forEach {
+                FilaSecreto(it, stringResource(Res.string.secreto_mail_para), falta = false) { editando = it }
+            }
             lista?.forEach { s ->
                 val n = s.txt("nombre") ?: return@forEach
                 val cuando = stringResource(Res.string.secreto_actualizado, textoFecha(s.txt("actualizado_en")))
@@ -130,8 +141,10 @@ private fun FormularioSecreto(inicial: String, existente: JsonObject?, alCancela
             Campo(
                 valor, { valor = it },
                 stringResource(if (existente != null) Res.string.secreto_valor_nuevo else Res.string.secreto_valor),
-                clave = true, tipo = KeyboardType.Password, lineas = 2,
+                clave = nombre != MAIL_DIRECCION, tipo = if (nombre == MAIL_DIRECCION) KeyboardType.Email else KeyboardType.Password,
+                lineas = if (nombre == MAIL_DIRECCION) 1 else 2,
             )
+            if (nombre == "mail_clave") Txt(stringResource(Res.string.secreto_mail_clave_ayuda), tam = 14.0, color = col.mut)
             Campo(descripcion, { descripcion = it }, stringResource(Res.string.secreto_descripcion))
             Txt(stringResource(Res.string.secreto_no_se_ve), tam = 13.0, color = col.mut)
             error?.let { Txt(it, tam = 14.5, color = col.danger) }

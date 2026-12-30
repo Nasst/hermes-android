@@ -55,6 +55,30 @@ class RedOlimpo(private val base: HttpUrl, private val token: String) {
         return pedir(pedido(url("v1", "sesiones", sesion, "mensajes")).post(cuerpo.toString().toRequestBody(JSON_MEDIA)).build())
     }
 
+    suspend fun nuevaCharla(): JsonObject = pedir(pedido(url("v1", "charlas")).post("{}".toRequestBody(JSON_MEDIA)).build())
+
+    suspend fun cambiarCharla(sesion: String, titulo: String?, archivada: Boolean?) {
+        val cuerpo = buildJsonObject {
+            titulo?.let { put("titulo", it) }
+            archivada?.let { put("archivada", it) }
+        }
+        pedir(pedido(url("v1", "sesiones", sesion)).patch(cuerpo.toString().toRequestBody(JSON_MEDIA)).build())
+    }
+
+    suspend fun memoria(): List<JsonObject> =
+        (pedirElemento(pedido(url("v1", "memoria")).build()) as? JsonArray).orEmpty().filterIsInstance<JsonObject>()
+
+    suspend fun nota(nombre: String): List<JsonObject> = pedir(pedido(url("v1", "memoria", nombre)).build()).lista("versiones")
+
+    suspend fun borrarNota(nombre: String) {
+        pedir(pedido(url("v1", "memoria", nombre)).delete().build())
+    }
+
+    suspend fun restaurarNota(nombre: String, version: Long) {
+        val cuerpo = buildJsonObject { put("version", version) }
+        pedir(pedido(url("v1", "memoria", nombre, "restaurar")).post(cuerpo.toString().toRequestBody(JSON_MEDIA)).build())
+    }
+
     suspend fun abortar(sesion: String): JsonObject =
         pedir(pedido(url("v1", "sesiones", sesion, "abortar")).post("{}".toRequestBody(JSON_MEDIA)).build())
 

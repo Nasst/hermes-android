@@ -7,7 +7,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
@@ -31,18 +31,19 @@ import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
 
 @Composable
-fun PantallaChat(borrador: String, alEscribir: (String) -> Unit, alAbrirTarjeta: (String) -> Unit, alAbrirSecretos: () -> Unit) {
+fun PantallaChat(borrador: String, alEscribir: (String) -> Unit, alAbrirTarjeta: (String) -> Unit, alAbrirSecretos: () -> Unit, alVerCharlas: (() -> Unit)?) {
     val chat = Nucleo.chat
     val alcance = rememberCoroutineScope()
     var enviando by remember { mutableStateOf(false) }
     var cortando by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     val items = remember(chat) { chat?.let(::itemsChat).orEmpty().asReversed() }
-    val lista = rememberLazyListState()
+    val lista = remember(chat?.sesionId) { LazyListState() }
     LaunchedEffect(items.firstOrNull()?.clave) { if (lista.firstVisibleItemIndex <= 2) lista.scrollToItem(0) }
     LaunchedEffect(chat?.respondiendo) { if (chat?.respondiendo != true) cortando = false }
 
     Column(Modifier.fillMaxSize()) {
+        if (alVerCharlas != null && !Nucleo.sinAsistente) BarraCharla(alVerCharlas)
         Box(Modifier.weight(1f).fillMaxWidth()) {
             if (items.isEmpty()) {
                 Txt(
@@ -194,6 +195,13 @@ private fun FilaPaso(paso: PasoChat) {
             "ejecutar" -> stringResource(Res.string.paso_ejecutar)
             "permisos_pedir" -> stringResource(Res.string.paso_permisos_pedir)
             "permisos_ver" -> stringResource(Res.string.paso_permisos_ver)
+            "mails_buscar" -> stringResource(Res.string.paso_mails_buscar)
+            "mail_leer" -> stringResource(Res.string.paso_mail_leer)
+            "preparar_respuesta" -> stringResource(Res.string.paso_preparar_respuesta)
+            "memoria_guardar" -> stringResource(Res.string.paso_memoria_guardar)
+            "memoria_leer" -> stringResource(Res.string.paso_memoria_leer)
+            "memoria_borrar" -> stringResource(Res.string.paso_memoria_borrar)
+            "charlas_buscar" -> stringResource(Res.string.paso_charlas_buscar)
             else -> paso.nombre // una herramienta nueva se muestra con su nombre
         }
         Txt(listOfNotNull(nombre, paso.detalle?.replace('\n', ' ')).joinToString(" · "), tam = 14.0, color = col.mut, lineas = 1)

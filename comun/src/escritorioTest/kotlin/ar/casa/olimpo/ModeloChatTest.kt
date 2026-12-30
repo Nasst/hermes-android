@@ -85,6 +85,22 @@ class ModeloChatTest {
     }
 
     @Test
+    fun `se listan las charlas del asistente y se abre la elegida o la mas reciente`() {
+        val snap = json("""{"sesiones":[
+            {"id":"suelta","tipo":"asistente","entorno_id":"otro","actualizada_en":"2026-12-31"},
+            {"id":"b","tipo":"asistente","entorno_id":"e","titulo":null,"estado":"activa","actualizada_en":"2026-12-29"},
+            {"id":"c","tipo":"asistente","entorno_id":"e","titulo":"Viaje","estado":"archivada","actualizada_en":"2026-12-30"},
+            {"id":"a","tipo":"asistente","entorno_id":"e","titulo":"Primera","estado":"activa","actualizada_en":"2026-12-28"}]}""")
+        val charlas = charlasDe(snap)
+        assertEquals(listOf("c", "b", "a"), charlas.map { it.id })
+        assertNull(charlas[1].titulo)
+        assertEquals("a", charlaAMostrar(charlas, "a"))
+        assertEquals("b", charlaAMostrar(charlas, "ya no existe"))
+        assertEquals("c", charlaAMostrar(charlas.filter { it.archivada }, null))
+        assertNull(charlaAMostrar(charlasDe(json("{}")), "a"))
+    }
+
+    @Test
     fun `los eventos del chat no piden refrescar todo`() {
         val ev = EventoSse(5, "sesion.entry", json("""{"sesion_id":"ses_1","seq":5}"""), "")
         assertFalse(aplicarEvento(EstadoDatos(ultimoSeq = 1), ev).necesitaRefresco)
