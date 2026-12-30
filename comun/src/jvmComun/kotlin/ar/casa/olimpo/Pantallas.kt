@@ -1,6 +1,6 @@
 package ar.casa.olimpo
 
-import androidx.activity.compose.BackHandler
+import ar.casa.olimpo.recursos.*
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -27,11 +27,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.pluralStringResource
-import androidx.compose.ui.res.stringResource
+import org.jetbrains.compose.resources.painterResource
+import org.jetbrains.compose.resources.pluralStringResource
+import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
@@ -52,87 +51,87 @@ import java.time.format.DateTimeFormatter
 
 @Composable
 private fun etiquetaTipoUi(tipo: String?): String = when (tipo) {
-    "permiso" -> stringResource(R.string.tipo_permiso)
-    "acciones" -> stringResource(R.string.tipo_acciones)
-    "entorno" -> stringResource(R.string.tipo_entorno)
-    else -> stringResource(R.string.tipo_desconocido, tipo ?: "?")
+    "permiso" -> stringResource(Res.string.tipo_permiso)
+    "acciones" -> stringResource(Res.string.tipo_acciones)
+    "entorno" -> stringResource(Res.string.tipo_entorno)
+    else -> stringResource(Res.string.tipo_desconocido, tipo ?: "?")
 }
 
 @Composable
 private fun etiquetaEstado(estado: String?): String = when (estado) {
-    "pendiente" -> stringResource(R.string.estado_pendiente)
-    "aprobada" -> stringResource(R.string.estado_aprobada)
-    "rechazada" -> stringResource(R.string.estado_rechazada)
-    "vencida" -> stringResource(R.string.estado_vencida)
-    "usada" -> stringResource(R.string.estado_usada)
-    "registrada" -> stringResource(R.string.estado_registrada)
-    "esperando_permiso" -> stringResource(R.string.estado_esperando_permiso)
-    "en_ejecucion" -> stringResource(R.string.estado_en_ejecucion)
-    "hecha" -> stringResource(R.string.estado_hecha)
-    "fallida" -> stringResource(R.string.estado_fallida)
-    "resultado_incierto" -> stringResource(R.string.estado_resultado_incierto)
-    "vigente" -> stringResource(R.string.estado_vigente)
-    "programado" -> stringResource(R.string.estado_programado)
-    "revocada" -> stringResource(R.string.estado_revocada)
-    "agotado" -> stringResource(R.string.estado_agotado)
-    "vencido" -> stringResource(R.string.estado_vencido)
-    "activa" -> stringResource(R.string.estado_activa)
-    null -> stringResource(R.string.desconocido)
+    "pendiente" -> stringResource(Res.string.estado_pendiente)
+    "aprobada" -> stringResource(Res.string.estado_aprobada)
+    "rechazada" -> stringResource(Res.string.estado_rechazada)
+    "vencida" -> stringResource(Res.string.estado_vencida)
+    "usada" -> stringResource(Res.string.estado_usada)
+    "registrada" -> stringResource(Res.string.estado_registrada)
+    "esperando_permiso" -> stringResource(Res.string.estado_esperando_permiso)
+    "en_ejecucion" -> stringResource(Res.string.estado_en_ejecucion)
+    "hecha" -> stringResource(Res.string.estado_hecha)
+    "fallida" -> stringResource(Res.string.estado_fallida)
+    "resultado_incierto" -> stringResource(Res.string.estado_resultado_incierto)
+    "vigente" -> stringResource(Res.string.estado_vigente)
+    "programado" -> stringResource(Res.string.estado_programado)
+    "revocada" -> stringResource(Res.string.estado_revocada)
+    "agotado" -> stringResource(Res.string.estado_agotado)
+    "vencido" -> stringResource(Res.string.estado_vencido)
+    "activa" -> stringResource(Res.string.estado_activa)
+    null -> stringResource(Res.string.desconocido)
     else -> estado // un estado desconocido se muestra tal como viene
 }
 
 @Composable
 private fun etiquetaCampoUi(k: String): String = when (k) {
-    "operacion" -> stringResource(R.string.campo_operacion)
-    "alcance" -> stringResource(R.string.campo_alcance)
-    "resumen" -> stringResource(R.string.campo_resumen)
-    "desde" -> stringResource(R.string.campo_desde)
-    "hasta" -> stringResource(R.string.campo_hasta)
-    "usos_maximos" -> stringResource(R.string.campo_usos_maximos)
-    "usos_usados" -> stringResource(R.string.campo_usos_usados)
-    "usos_restantes" -> stringResource(R.string.campo_usos_restantes)
-    "origen" -> stringResource(R.string.campo_origen)
-    "estado_efectivo" -> stringResource(R.string.campo_estado_efectivo)
-    "deja_de_verse" -> stringResource(R.string.campo_deja_de_verse)
-    "prompt" -> stringResource(R.string.campo_prompt)
-    "tipo_agente" -> stringResource(R.string.campo_tipo_agente)
-    "accesos" -> stringResource(R.string.campo_accesos)
-    "referencias" -> stringResource(R.string.campo_referencias)
-    "contenido" -> stringResource(R.string.campo_contenido)
-    "destinatario" -> stringResource(R.string.campo_destinatario)
-    "remitente" -> stringResource(R.string.campo_remitente)
-    "adjuntos" -> stringResource(R.string.campo_adjuntos)
-    "adjuntar" -> stringResource(R.string.campo_adjuntar)
-    "mail_id" -> stringResource(R.string.campo_mail_id)
-    "respuesta" -> stringResource(R.string.campo_respuesta)
-    "concepto" -> stringResource(R.string.campo_concepto)
-    "monto" -> stringResource(R.string.campo_monto)
-    "monto_max" -> stringResource(R.string.campo_monto_max)
-    "dominios" -> stringResource(R.string.campo_dominios)
-    "id" -> stringResource(R.string.campo_id)
-    "tipo" -> stringResource(R.string.campo_tipo)
-    "estado" -> stringResource(R.string.campo_estado)
-    "entorno_id" -> stringResource(R.string.campo_entorno_id)
-    "sesion_id" -> stringResource(R.string.campo_sesion_id)
-    "accion_id" -> stringResource(R.string.campo_accion_id)
-    "tarjeta_id" -> stringResource(R.string.campo_tarjeta_id)
-    "huella" -> stringResource(R.string.campo_huella)
-    "creada_en" -> stringResource(R.string.campo_creada_en)
-    "decide_en" -> stringResource(R.string.campo_decide_en)
-    "expira_en" -> stringResource(R.string.campo_expira_en)
-    "vence_en" -> stringResource(R.string.campo_vence_en)
-    "actualizado_en" -> stringResource(R.string.campo_actualizado_en)
-    "iniciada_en" -> stringResource(R.string.campo_iniciada_en)
-    "terminada_en" -> stringResource(R.string.campo_terminada_en)
-    "motivo_fallo" -> stringResource(R.string.campo_motivo_fallo)
-    "comentario" -> stringResource(R.string.campo_comentario)
-    "comentario_rechazo" -> stringResource(R.string.campo_comentario_rechazo)
-    "objetivo" -> stringResource(R.string.campo_objetivo)
-    "argumentos" -> stringResource(R.string.campo_argumentos)
-    "resultado" -> stringResource(R.string.campo_resultado)
-    "nivel_merge_sugerido" -> stringResource(R.string.campo_nivel_merge_sugerido)
-    "nivel_deploy_sugerido" -> stringResource(R.string.campo_nivel_deploy_sugerido)
-    "vigencia_por_defecto_seg" -> stringResource(R.string.campo_duracion)
+    "operacion" -> stringResource(Res.string.campo_operacion)
+    "alcance" -> stringResource(Res.string.campo_alcance)
+    "resumen" -> stringResource(Res.string.campo_resumen)
+    "desde" -> stringResource(Res.string.campo_desde)
+    "hasta" -> stringResource(Res.string.campo_hasta)
+    "usos_maximos" -> stringResource(Res.string.campo_usos_maximos)
+    "usos_usados" -> stringResource(Res.string.campo_usos_usados)
+    "usos_restantes" -> stringResource(Res.string.campo_usos_restantes)
+    "origen" -> stringResource(Res.string.campo_origen)
+    "estado_efectivo" -> stringResource(Res.string.campo_estado_efectivo)
+    "deja_de_verse" -> stringResource(Res.string.campo_deja_de_verse)
+    "prompt" -> stringResource(Res.string.campo_prompt)
+    "tipo_agente" -> stringResource(Res.string.campo_tipo_agente)
+    "accesos" -> stringResource(Res.string.campo_accesos)
+    "referencias" -> stringResource(Res.string.campo_referencias)
+    "contenido" -> stringResource(Res.string.campo_contenido)
+    "destinatario" -> stringResource(Res.string.campo_destinatario)
+    "remitente" -> stringResource(Res.string.campo_remitente)
+    "adjuntos" -> stringResource(Res.string.campo_adjuntos)
+    "adjuntar" -> stringResource(Res.string.campo_adjuntar)
+    "mail_id" -> stringResource(Res.string.campo_mail_id)
+    "respuesta" -> stringResource(Res.string.campo_respuesta)
+    "concepto" -> stringResource(Res.string.campo_concepto)
+    "monto" -> stringResource(Res.string.campo_monto)
+    "monto_max" -> stringResource(Res.string.campo_monto_max)
+    "dominios" -> stringResource(Res.string.campo_dominios)
+    "id" -> stringResource(Res.string.campo_id)
+    "tipo" -> stringResource(Res.string.campo_tipo)
+    "estado" -> stringResource(Res.string.campo_estado)
+    "entorno_id" -> stringResource(Res.string.campo_entorno_id)
+    "sesion_id" -> stringResource(Res.string.campo_sesion_id)
+    "accion_id" -> stringResource(Res.string.campo_accion_id)
+    "tarjeta_id" -> stringResource(Res.string.campo_tarjeta_id)
+    "huella" -> stringResource(Res.string.campo_huella)
+    "creada_en" -> stringResource(Res.string.campo_creada_en)
+    "decide_en" -> stringResource(Res.string.campo_decide_en)
+    "expira_en" -> stringResource(Res.string.campo_expira_en)
+    "vence_en" -> stringResource(Res.string.campo_vence_en)
+    "actualizado_en" -> stringResource(Res.string.campo_actualizado_en)
+    "iniciada_en" -> stringResource(Res.string.campo_iniciada_en)
+    "terminada_en" -> stringResource(Res.string.campo_terminada_en)
+    "motivo_fallo" -> stringResource(Res.string.campo_motivo_fallo)
+    "comentario" -> stringResource(Res.string.campo_comentario)
+    "comentario_rechazo" -> stringResource(Res.string.campo_comentario_rechazo)
+    "objetivo" -> stringResource(Res.string.campo_objetivo)
+    "argumentos" -> stringResource(Res.string.campo_argumentos)
+    "resultado" -> stringResource(Res.string.campo_resultado)
+    "nivel_merge_sugerido" -> stringResource(Res.string.campo_nivel_merge_sugerido)
+    "nivel_deploy_sugerido" -> stringResource(Res.string.campo_nivel_deploy_sugerido)
+    "vigencia_por_defecto_seg" -> stringResource(Res.string.campo_duracion)
     else -> k // campo desconocido: se muestra tal como viene
 }
 
@@ -170,34 +169,61 @@ fun RaizOlimpo(tarjetaInicial: String?, alConsumirTarjeta: () -> Unit, abrirChat
             alAbrirChat()
         }
     }
-    BackHandler(enabled = configurado && (detalle != null || ajustes)) {
+    AlVolver(configurado && (detalle != null || ajustes)) {
         if (ajustes) ajustes = false else detalle = null
     }
 
     Box(Modifier.fillMaxSize().background(col.bg).systemBarsPadding().imePadding()) {
         if (!configurado) {
-            PantallaEntrada()
+            Angosta { PantallaEntrada() }
         } else if (ajustes) {
-            PantallaAjustes(alVolver = { ajustes = false })
+            Angosta { PantallaAjustes(alVolver = { ajustes = false }) }
         } else {
-            val abierta = detalle
-            if (abierta != null) {
-                PantallaDetalle(id = abierta, alVolver = { detalle = null })
-            } else {
-                Column(Modifier.fillMaxSize()) {
-                    BarraSuperior(alAjustes = { ajustes = true })
-                    Box(Modifier.weight(1f).fillMaxWidth()) {
-                        when (pestana) {
-                            0 -> PantallaChat(borrador, { borrador = it }, alAbrirTarjeta = { detalle = it })
-                            1 -> PantallaTarjetas(alAbrir = { detalle = it })
-                            2 -> PantallaPermisos()
-                            else -> PantallaAcciones()
-                        }
+            val chat = @Composable { PantallaChat(borrador, { borrador = it }, alAbrirTarjeta = { detalle = it }) }
+            BoxWithConstraints {
+                if (maxWidth >= 840.dp) Row(Modifier.fillMaxSize()) {
+                    Column(Modifier.weight(1.3f)) {
+                        BarraSuperior(alAjustes = { ajustes = true })
+                        Box(Modifier.weight(1f).fillMaxWidth(), Alignment.TopCenter) { Box(Modifier.widthIn(max = 860.dp)) { chat() } }
                     }
-                    if (!conTeclado) BarraInferior(pestana = pestana, alElegir = { pestana = it })
+                    Box(Modifier.width(1.dp).fillMaxHeight().background(col.line))
+                    Box(Modifier.weight(1f)) {
+                        PanelTareas(detalle, pestana.coerceAtLeast(1), conChat = false, conBarra = true, { detalle = it }, { pestana = it }) {}
+                    }
+                } else Column(Modifier.fillMaxSize()) {
+                    if (detalle == null) BarraSuperior(alAjustes = { ajustes = true })
+                    PanelTareas(detalle, pestana, conChat = true, conBarra = !conTeclado, { detalle = it }, { pestana = it }, chat)
                 }
             }
         }
+    }
+}
+
+/** En una ventana ancha, un formulario no se estira. */
+@Composable
+private fun Angosta(contenido: @Composable () -> Unit) =
+    Box(Modifier.fillMaxSize(), Alignment.TopCenter) { Box(Modifier.widthIn(max = 560.dp)) { contenido() } }
+
+/** La tarjeta abierta o, si no hay, la pestaña elegida con su barra. */
+@Composable
+private fun PanelTareas(
+    detalle: String?, pestana: Int, conChat: Boolean, conBarra: Boolean,
+    alAbrir: (String?) -> Unit, alElegir: (Int) -> Unit, chat: @Composable () -> Unit,
+) {
+    if (detalle != null) {
+        key(detalle) { PantallaDetalle(id = detalle, alVolver = { alAbrir(null) }) }
+        return
+    }
+    Column(Modifier.fillMaxSize()) {
+        Box(Modifier.weight(1f).fillMaxWidth()) {
+            when (pestana) {
+                0 -> chat()
+                1 -> PantallaTarjetas(alAbrir)
+                2 -> PantallaPermisos()
+                else -> PantallaAcciones()
+            }
+        }
+        if (conBarra) BarraInferior(pestana, conChat, alElegir)
     }
 }
 
@@ -205,11 +231,11 @@ fun RaizOlimpo(tarjetaInicial: String?, alConsumirTarjeta: () -> Unit, abrirChat
 private fun BarraSuperior(alAjustes: () -> Unit) {
     val conexion = Nucleo.conexion
     val (color, texto) = when (conexion) {
-        EstadoConexion.EN_VIVO -> col.ok to stringResource(R.string.en_vivo)
-        EstadoConexion.CONECTANDO -> col.acc to stringResource(R.string.conectando)
-        EstadoConexion.RECONECTANDO -> col.acc to stringResource(R.string.reconectando)
-        EstadoConexion.ERROR_TOKEN -> col.danger to stringResource(R.string.token_rechazado)
-        EstadoConexion.SIN_CONFIG -> col.mut to stringResource(R.string.sin_conexion)
+        EstadoConexion.EN_VIVO -> col.ok to stringResource(Res.string.en_vivo)
+        EstadoConexion.CONECTANDO -> col.acc to stringResource(Res.string.conectando)
+        EstadoConexion.RECONECTANDO -> col.acc to stringResource(Res.string.reconectando)
+        EstadoConexion.ERROR_TOKEN -> col.danger to stringResource(Res.string.token_rechazado)
+        EstadoConexion.SIN_CONFIG -> col.mut to stringResource(Res.string.sin_conexion)
     }
     Column(Modifier.fillMaxWidth().padding(start = 18.dp, end = 8.dp, top = 10.dp, bottom = 6.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -219,28 +245,28 @@ private fun BarraSuperior(alAjustes: () -> Unit) {
             Spacer(Modifier.width(5.dp))
             Txt(texto, tam = 12.5, peso = 600, color = color, lineas = 1)
             Spacer(Modifier.weight(1f))
-            BotonIcono(Ic.refrescar, stringResource(R.string.reintentar), toque = { Nucleo.refrescar() })
-            BotonIcono(Ic.ajustes, stringResource(R.string.ajustes), toque = alAjustes)
+            BotonIcono(Ic.refrescar, stringResource(Res.string.reintentar), toque = { Nucleo.refrescar() })
+            BotonIcono(Ic.ajustes, stringResource(Res.string.ajustes), toque = alAjustes)
         }
         val problema = Nucleo.problema
         if (problema != null && conexion != EstadoConexion.EN_VIVO) {
             Txt(problema, tam = 12.5, color = col.danger, lineas = 2, m = Modifier.padding(start = 2.dp))
         } else {
             Nucleo.ultimaActualizacion?.let { ms ->
-                Txt(stringResource(R.string.actualizado, HORA.format(Instant.ofEpochMilli(ms))), tam = 12.0, color = col.mut)
+                Txt(stringResource(Res.string.actualizado, HORA.format(Instant.ofEpochMilli(ms))), tam = 12.0, color = col.mut)
             }
         }
     }
 }
 
 @Composable
-private fun BarraInferior(pestana: Int, alElegir: (Int) -> Unit) {
+private fun BarraInferior(pestana: Int, conChat: Boolean, alElegir: (Int) -> Unit) {
     val items = listOf(
-        Triple(Ic.chat, R.string.chat, 0),
-        Triple(Ic.escudo, R.string.tarjetas, 1),
-        Triple(Ic.candado, R.string.permisos, 2),
-        Triple(Ic.rayo, R.string.acciones, 3),
-    )
+        Triple(Ic.chat, Res.string.chat, 0),
+        Triple(Ic.escudo, Res.string.tarjetas, 1),
+        Triple(Ic.candado, Res.string.permisos, 2),
+        Triple(Ic.rayo, Res.string.acciones, 3),
+    ).filter { conChat || it.third != 0 }
     Row(
         Modifier.fillMaxWidth().background(col.bg).border(1.dp, col.line, RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp))
             .padding(horizontal = 8.dp, vertical = 6.dp)
@@ -325,16 +351,16 @@ private fun PantallaEntrada() {
     ) {
         Spacer(Modifier.height(18.dp))
         Box(Modifier.size(68.dp).clip(RoundedCornerShape(20.dp)).background(col.sheet).border(1.dp, col.line, RoundedCornerShape(20.dp)), Alignment.Center) {
-            Image(painterResource(R.drawable.olimpo), null, Modifier.requiredSize(92.dp))
+            Image(painterResource(Res.drawable.olimpo), null, Modifier.requiredSize(92.dp))
         }
-        Txt(stringResource(R.string.conectar_titulo), tam = 27.0, peso = 700)
-        Campo(direccion, { direccion = it }, stringResource(R.string.direccion), tipo = KeyboardType.Uri, ejemplo = stringResource(R.string.direccion_ej))
-        Campo(token, { token = it }, stringResource(R.string.token), clave = true, tipo = KeyboardType.Password)
-        Txt(stringResource(R.string.token_no_queda), tam = 13.0, color = col.mut)
-        FilaSwitch(stringResource(R.string.avisos_segundo_plano), avisos, { avisos = it })
+        Txt(stringResource(Res.string.conectar_titulo), tam = 27.0, peso = 700)
+        Campo(direccion, { direccion = it }, stringResource(Res.string.direccion), tipo = KeyboardType.Uri, ejemplo = DIRECCION_EJEMPLO)
+        Campo(token, { token = it }, stringResource(Res.string.token), clave = true, tipo = KeyboardType.Password)
+        Txt(stringResource(Res.string.token_no_queda), tam = 13.0, color = col.mut)
+        FilaSwitch(stringResource(Res.string.avisos_segundo_plano), avisos, { avisos = it })
         error?.let { Txt(it, tam = 14.5, color = col.danger) }
         BotonGrande(
-            if (cargando) stringResource(R.string.conectando) else stringResource(R.string.conectar),
+            if (cargando) stringResource(Res.string.conectando) else stringResource(Res.string.conectar),
             Modifier.fillMaxWidth(),
             activo = !cargando && direccion.isNotBlank() && token.isNotBlank(),
         ) {
@@ -360,27 +386,27 @@ private fun PantallaAjustes(alVolver: () -> Unit) {
 
     Column(Modifier.fillMaxSize()) {
         Row(Modifier.fillMaxWidth().padding(start = 6.dp, end = 16.dp, top = 10.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            BotonIcono(Ic.volver, stringResource(R.string.cancelar), toque = alVolver)
-            Txt(stringResource(R.string.ajustes), tam = 20.0, peso = 700)
+            BotonIcono(Ic.volver, stringResource(Res.string.cancelar), toque = alVolver)
+            Txt(stringResource(Res.string.ajustes), tam = 20.0, peso = 700)
         }
         Column(
             Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            Campo(direccion, { direccion = it }, stringResource(R.string.direccion), tipo = KeyboardType.Uri)
+            Campo(direccion, { direccion = it }, stringResource(Res.string.direccion), tipo = KeyboardType.Uri)
             Campo(
                 token, { token = it },
-                if (Nucleo.tieneToken) stringResource(R.string.token_guardado) else stringResource(R.string.token),
+                if (Nucleo.tieneToken) stringResource(Res.string.token_guardado) else stringResource(Res.string.token),
                 clave = true, tipo = KeyboardType.Password,
             )
-            Txt(stringResource(R.string.token_no_queda), tam = 13.0, color = col.mut)
-            FilaSwitch(stringResource(R.string.avisos_segundo_plano), avisos, {
+            Txt(stringResource(Res.string.token_no_queda), tam = 13.0, color = col.mut)
+            FilaSwitch(stringResource(Res.string.avisos_segundo_plano), avisos, {
                 avisos = it
                 Nucleo.ponerSegundoPlano(it)
             })
             error?.let { Txt(it, tam = 14.5, color = col.danger) }
             BotonGrande(
-                if (cargando) stringResource(R.string.enviando) else stringResource(R.string.guardar),
+                if (cargando) stringResource(Res.string.enviando) else stringResource(Res.string.guardar),
                 Modifier.fillMaxWidth(),
                 activo = !cargando && direccion.isNotBlank(),
             ) {
@@ -395,7 +421,7 @@ private fun PantallaAjustes(alVolver: () -> Unit) {
                     }
                 }
             }
-            BotonGrande(stringResource(R.string.cerrar_sesion), Modifier.fillMaxWidth(), principal = false, activo = !cargando) {
+            BotonGrande(stringResource(Res.string.cerrar_sesion), Modifier.fillMaxWidth(), principal = false, activo = !cargando) {
                 confirmarSalir = true
             }
         }
@@ -403,12 +429,12 @@ private fun PantallaAjustes(alVolver: () -> Unit) {
     if (confirmarSalir) {
         AlertDialog(
             onDismissRequest = { confirmarSalir = false },
-            title = { Txt(stringResource(R.string.cerrar_sesion), tam = 19.0, peso = 700) },
-            text = { Txt(stringResource(R.string.token_no_queda), tam = 14.5, color = col.mut) },
+            title = { Txt(stringResource(Res.string.cerrar_sesion), tam = 19.0, peso = 700) },
+            text = { Txt(stringResource(Res.string.token_no_queda), tam = 14.5, color = col.mut) },
             confirmButton = {
-                TextButton(onClick = { confirmarSalir = false; Nucleo.cerrarSesion() }) { Txt(stringResource(R.string.cerrar_sesion), color = col.danger, peso = 600) }
+                TextButton(onClick = { confirmarSalir = false; Nucleo.cerrarSesion() }) { Txt(stringResource(Res.string.cerrar_sesion), color = col.danger, peso = 600) }
             },
-            dismissButton = { TextButton(onClick = { confirmarSalir = false }) { Txt(stringResource(R.string.cancelar)) } },
+            dismissButton = { TextButton(onClick = { confirmarSalir = false }) { Txt(stringResource(Res.string.cancelar)) } },
             containerColor = col.sheet,
         )
     }
@@ -419,13 +445,13 @@ private fun PantallaTarjetas(alAbrir: (String) -> Unit) {
     val pendientes = Nucleo.datos.pendientes
     Column(Modifier.fillMaxSize()) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-            Txt(stringResource(R.string.tarjetas_titulo), tam = 18.0, peso = 700)
+            Txt(stringResource(Res.string.tarjetas_titulo), tam = 18.0, peso = 700)
             Spacer(Modifier.width(8.dp))
             Chip(pendientes.size.toString(), color = col.acc)
         }
         if (pendientes.isEmpty()) {
             Box(Modifier.fillMaxSize(), Alignment.Center) {
-                Txt(stringResource(R.string.sin_tarjetas), color = col.mut, tam = 15.5)
+                Txt(stringResource(Res.string.sin_tarjetas), color = col.mut, tam = 15.5)
             }
         } else {
             LazyColumn(
@@ -457,7 +483,7 @@ private fun TarjetaFila(card: JsonObject) {
         val resumen = resumenTarjeta(card)
         if (resumen.isNotBlank()) Txt(resumen, tam = 14.5, color = col.mut, lineas = 4)
         motivoTexto(card)?.let {
-            Txt(stringResource(R.string.motivo_corto, it.replace('\n', ' ').take(160)), tam = 12.5, color = col.mut, lineas = 2)
+            Txt(stringResource(Res.string.motivo_corto, it.replace('\n', ' ').take(160)), tam = 12.5, color = col.mut, lineas = 2)
         }
     }
 }
@@ -466,7 +492,7 @@ private fun TarjetaFila(card: JsonObject) {
 private fun DatosDinamicos(campos: List<Pair<String, String>>, omitir: Set<String> = emptySet()) {
     val visibles = campos.filter { it.first !in omitir }
     if (visibles.isEmpty()) {
-        Txt(stringResource(R.string.desconocido), color = col.mut)
+        Txt(stringResource(Res.string.desconocido), color = col.mut)
         return
     }
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -492,12 +518,12 @@ private fun BloqueJson(texto: String) {
 
 @Composable
 private fun textoFecha(iso: String?): String {
-    if (esSinVencimiento(iso)) return stringResource(R.string.sin_vencimiento)
+    if (esSinVencimiento(iso)) return stringResource(Res.string.sin_vencimiento)
     val f = fechaAmigable(iso) ?: return iso ?: "—"
     val dia = when (f.dia) {
-        DiaRelativo.HOY -> stringResource(R.string.hoy)
-        DiaRelativo.MANANA -> stringResource(R.string.manana)
-        DiaRelativo.AYER -> stringResource(R.string.ayer)
+        DiaRelativo.HOY -> stringResource(Res.string.hoy)
+        DiaRelativo.MANANA -> stringResource(Res.string.manana)
+        DiaRelativo.AYER -> stringResource(Res.string.ayer)
         DiaRelativo.OTRO -> f.fechaCorta
     }
     return "$dia ${f.hora}"
@@ -505,7 +531,7 @@ private fun textoFecha(iso: String?): String {
 
 @Composable
 private fun etiquetaOrigenUi(origen: String): String = when (origen) {
-    "tipo_agente" -> stringResource(R.string.origen_tipo_agente)
+    "tipo_agente" -> stringResource(Res.string.origen_tipo_agente)
     else -> origen // origen desconocido: tal como viene
 }
 
@@ -515,10 +541,10 @@ private fun textoVigenciaPorDefecto(valor: String): String {
     val dur = duracionLegible(valor.toLongOrNull()) ?: return valor
     val cant = dur.cantidad.coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
     return when (dur.unidad) {
-        UnidadDuracion.DIAS -> pluralStringResource(R.plurals.dura_desde_aprobacion_dias, cant, cant)
-        UnidadDuracion.HORAS -> pluralStringResource(R.plurals.dura_desde_aprobacion_horas, cant, cant)
-        UnidadDuracion.MINUTOS -> pluralStringResource(R.plurals.dura_desde_aprobacion_minutos, cant, cant)
-        UnidadDuracion.SEGUNDOS -> pluralStringResource(R.plurals.dura_desde_aprobacion_segundos, cant, cant)
+        UnidadDuracion.DIAS -> pluralStringResource(Res.plurals.dura_desde_aprobacion_dias, cant, cant)
+        UnidadDuracion.HORAS -> pluralStringResource(Res.plurals.dura_desde_aprobacion_horas, cant, cant)
+        UnidadDuracion.MINUTOS -> pluralStringResource(Res.plurals.dura_desde_aprobacion_minutos, cant, cant)
+        UnidadDuracion.SEGUNDOS -> pluralStringResource(Res.plurals.dura_desde_aprobacion_segundos, cant, cant)
     }
 }
 
@@ -544,11 +570,11 @@ private fun valorCampoUi(clave: String, valor: String): String {
     val clavesFecha = setOf("desde", "hasta", "vence_en", "expira_en", "creada_en", "decide_en", "actualizado_en", "iniciada_en", "terminada_en")
     if (clave in clavesFecha && parsearFecha(valor) != null) return textoFecha(valor)
     if (clave == "adjuntos" || clave == "adjuntar") {
-        if (valor == "true") return stringResource(R.string.booleano_si)
-        if (valor == "false") return stringResource(R.string.booleano_no)
+        if (valor == "true") return stringResource(Res.string.booleano_si)
+        if (valor == "false") return stringResource(Res.string.booleano_no)
     }
     if (clave == "usos_maximos") {
-        return if (valor.isBlank() || valor == "—") stringResource(R.string.sin_tope) else stringResource(R.string.usos_valor, valor)
+        return if (valor.isBlank() || valor == "—") stringResource(Res.string.sin_tope) else stringResource(Res.string.usos_valor, valor)
     }
     if (clave == "origen") return etiquetaOrigenUi(valor)
     if (clave == "vigencia_por_defecto_seg") return textoVigenciaPorDefecto(valor)
@@ -559,10 +585,10 @@ private fun valorCampoUi(clave: String, valor: String): String {
 
 @Composable
 private fun textoAviso(aviso: AvisoDetalle): String = when (aviso) {
-    AvisoDetalle.TARJETA_DESCONOCIDA -> stringResource(R.string.aviso_tarjeta_desconocida)
-    AvisoDetalle.TARJETA_INCOMPLETA -> stringResource(R.string.aviso_tarjeta_incompleta)
-    AvisoDetalle.CONTENIDO_NO_CARGO -> stringResource(R.string.aviso_contenido_no_cargo)
-    AvisoDetalle.TARJETA_NO_CARGO -> stringResource(R.string.aviso_tarjeta_no_cargo)
+    AvisoDetalle.TARJETA_DESCONOCIDA -> stringResource(Res.string.aviso_tarjeta_desconocida)
+    AvisoDetalle.TARJETA_INCOMPLETA -> stringResource(Res.string.aviso_tarjeta_incompleta)
+    AvisoDetalle.CONTENIDO_NO_CARGO -> stringResource(Res.string.aviso_contenido_no_cargo)
+    AvisoDetalle.TARJETA_NO_CARGO -> stringResource(Res.string.aviso_tarjeta_no_cargo)
 }
 
 @Composable
@@ -614,7 +640,7 @@ private fun PantallaDetalle(id: String, alVolver: () -> Unit) {
         }
     }
 
-    BackHandler(enabled = contenidoCompleto != null) { contenidoCompleto = null }
+    AlVolver(contenidoCompleto != null) { contenidoCompleto = null }
 
     val detalle = construirDetalle(tarjeta, accion, errorContenido = errorContenido, errorTarjeta = errorTarjeta)
     val pendiente = detalle.estado == "pendiente"
@@ -639,10 +665,10 @@ private fun PantallaDetalle(id: String, alVolver: () -> Unit) {
 
     Column(Modifier.fillMaxSize()) {
         Row(Modifier.fillMaxWidth().padding(start = 6.dp, end = 16.dp, top = 10.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            BotonIcono(Ic.volver, stringResource(R.string.cancelar)) {
+            BotonIcono(Ic.volver, stringResource(Res.string.cancelar)) {
                 if (contenidoCompleto != null) contenidoCompleto = null else alVolver()
             }
-            Txt(contenidoCompleto?.first ?: stringResource(R.string.detalle_titulo), tam = 20.0, peso = 700)
+            Txt(contenidoCompleto?.first ?: stringResource(Res.string.detalle_titulo), tam = 20.0, peso = 700)
         }
 
         Box(Modifier.weight(1f).fillMaxWidth()) {
@@ -662,7 +688,7 @@ private fun PantallaDetalle(id: String, alVolver: () -> Unit) {
                     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
                         CircularProgressIndicator(color = col.acc)
                         Spacer(Modifier.height(12.dp))
-                        Txt(stringResource(R.string.tarjeta_cargando), color = col.mut)
+                        Txt(stringResource(Res.string.tarjeta_cargando), color = col.mut)
                     }
                 }
                 else -> {
@@ -678,30 +704,30 @@ private fun PantallaDetalle(id: String, alVolver: () -> Unit) {
                         }
                         Txt(detalle.titulo.ifBlank { id }, tam = 21.0, peso = 700)
                         if (!pendiente && detalle.estado != null) {
-                            AvisoCaja(stringResource(R.string.ya_decidida, etiquetaEstado(detalle.estado)), col.mut)
+                            AvisoCaja(stringResource(Res.string.ya_decidida, etiquetaEstado(detalle.estado)), col.mut)
                         }
 
                         Caja {
-                            detalle.operacion?.let { FilaDato(stringResource(R.string.campo_operacion), it) }
-                            detalle.destinatario?.let { FilaDato(stringResource(R.string.campo_destinatario), it) }
+                            detalle.operacion?.let { FilaDato(stringResource(Res.string.campo_operacion), it) }
+                            detalle.destinatario?.let { FilaDato(stringResource(Res.string.campo_destinatario), it) }
                             detalle.texto?.let { contenido ->
                                 val categoria = categoriaOperacion(detalle.operacion)
                                 val etiquetaContenido = when {
-                                    detalle.claveContenido == "prompt" -> stringResource(R.string.campo_prompt)
-                                    categoria == CategoriaOperacion.CORREO -> stringResource(R.string.campo_contenido)
+                                    detalle.claveContenido == "prompt" -> stringResource(Res.string.campo_prompt)
+                                    categoria == CategoriaOperacion.CORREO -> stringResource(Res.string.campo_contenido)
                                     detalle.claveContenido != null -> detalle.claveContenido!!
-                                    else -> stringResource(R.string.campo_contenido)
+                                    else -> stringResource(Res.string.campo_contenido)
                                 }
                                 FilaDato(etiquetaContenido, contenido.vistaPrevia)
                                 if (contenido.esLargo) {
                                     val etiquetaBoton = when (contenido.etiquetaBoton) {
-                                        EtiquetaContenido.MAIL_COMPLETO -> stringResource(R.string.ver_mail_completo)
-                                        EtiquetaContenido.CONTENIDO_COMPLETO, null -> stringResource(R.string.ver_contenido_completo)
+                                        EtiquetaContenido.MAIL_COMPLETO -> stringResource(Res.string.ver_mail_completo)
+                                        EtiquetaContenido.CONTENIDO_COMPLETO, null -> stringResource(Res.string.ver_contenido_completo)
                                     }
                                     val tituloCompleto = if (contenido.etiquetaBoton == EtiquetaContenido.MAIL_COMPLETO) {
-                                        stringResource(R.string.titulo_mail_completo)
+                                        stringResource(Res.string.titulo_mail_completo)
                                     } else {
-                                        stringResource(R.string.titulo_contenido_completo)
+                                        stringResource(Res.string.titulo_contenido_completo)
                                     }
                                     BotonGrande(etiquetaBoton, Modifier.fillMaxWidth(), principal = false) {
                                         contenidoCompleto = tituloCompleto to contenido.completo
@@ -709,7 +735,7 @@ private fun PantallaDetalle(id: String, alVolver: () -> Unit) {
                                 }
                             }
                             detalle.adjuntos?.let {
-                                FilaDato(stringResource(R.string.campo_adjuntos), if (it) stringResource(R.string.adjuntos_con) else stringResource(R.string.adjuntos_sin))
+                                FilaDato(stringResource(Res.string.campo_adjuntos), if (it) stringResource(Res.string.adjuntos_con) else stringResource(Res.string.adjuntos_sin))
                             }
                             detalle.campos.forEach { campo ->
                                 FilaDato(etiquetaCampoUi(campo.clave), valorCampoUi(campo.clave, campo.valor))
@@ -718,14 +744,14 @@ private fun PantallaDetalle(id: String, alVolver: () -> Unit) {
 
                         detalle.motivo?.let { motivo ->
                             Caja(fondo = col.soft, borde = col.acc.copy(alpha = 0.45f)) {
-                                Txt(stringResource(R.string.motivo_asistente), tam = 12.5, peso = 700, color = col.acc)
+                                Txt(stringResource(Res.string.motivo_asistente), tam = 12.5, peso = 700, color = col.acc)
                                 Txt(motivo, tam = 15.0, color = col.ink)
                             }
                         }
 
                         detalle.venceEn?.let {
                             Caja {
-                                FilaDato(stringResource(R.string.campo_vence_en), textoFecha(it))
+                                FilaDato(stringResource(Res.string.campo_vence_en), textoFecha(it))
                             }
                         }
 
@@ -736,7 +762,7 @@ private fun PantallaDetalle(id: String, alVolver: () -> Unit) {
                                     .padding(vertical = 10.dp, horizontal = 4.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
-                                Txt(stringResource(R.string.detalles_tecnicos), Modifier.weight(1f), tam = 15.0, peso = 600, color = col.mut)
+                                Txt(stringResource(Res.string.detalles_tecnicos), Modifier.weight(1f), tam = 15.0, peso = 600, color = col.mut)
                                 Icono(if (mostrarTecnicos) Ic.arriba else Ic.abajo, 20.dp, col.mut)
                             }
                             if (mostrarTecnicos) {
@@ -745,11 +771,11 @@ private fun PantallaDetalle(id: String, alVolver: () -> Unit) {
                                         FilaDato(etiquetaCampoUi(campo.clave), campo.valor, valorPequeno = true)
                                     }
                                     detalle.jsonTarjeta?.let {
-                                        Txt(stringResource(R.string.tecnico_json_tarjeta), tam = 12.5, peso = 700, color = col.mut)
+                                        Txt(stringResource(Res.string.tecnico_json_tarjeta), tam = 12.5, peso = 700, color = col.mut)
                                         BloqueJson(it)
                                     }
                                     detalle.jsonAccion?.let {
-                                        Txt(stringResource(R.string.tecnico_json_accion), tam = 12.5, peso = 700, color = col.mut)
+                                        Txt(stringResource(Res.string.tecnico_json_accion), tam = 12.5, peso = 700, color = col.mut)
                                         BloqueJson(it)
                                     }
                                 }
@@ -768,7 +794,7 @@ private fun PantallaDetalle(id: String, alVolver: () -> Unit) {
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             BotonGrande(
-                stringResource(R.string.rechazar),
+                stringResource(Res.string.rechazar),
                 Modifier.weight(1f),
                 principal = false,
                 activo = habilitado && (detalle.estado == null || detalle.puedeRechazar),
@@ -778,7 +804,7 @@ private fun PantallaDetalle(id: String, alVolver: () -> Unit) {
                 dialogoRechazo = true
             }
             BotonGrande(
-                if (trabajando) stringResource(R.string.enviando) else stringResource(R.string.aprobar),
+                if (trabajando) stringResource(Res.string.enviando) else stringResource(Res.string.aprobar),
                 Modifier.weight(1f),
                 principal = true,
                 activo = habilitado && (detalle.estado == null || detalle.puedeAprobar),
@@ -791,10 +817,10 @@ private fun PantallaDetalle(id: String, alVolver: () -> Unit) {
     if (dialogoRechazo) {
         AlertDialog(
             onDismissRequest = { if (!trabajando) dialogoRechazo = false },
-            title = { Txt(stringResource(R.string.confirmar_rechazo), tam = 19.0, peso = 700) },
+            title = { Txt(stringResource(Res.string.confirmar_rechazo), tam = 19.0, peso = 700) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Campo(comentario, { comentario = it }, stringResource(R.string.comentario_rechazo), lineas = 3)
+                    Campo(comentario, { comentario = it }, stringResource(Res.string.comentario_rechazo), lineas = 3)
                     errorRechazo?.let { Txt(it, color = col.danger, tam = 14.0) }
                 }
             },
@@ -816,9 +842,9 @@ private fun PantallaDetalle(id: String, alVolver: () -> Unit) {
                             }
                         }
                     },
-                ) { Txt(stringResource(R.string.rechazar), color = col.danger, peso = 700) }
+                ) { Txt(stringResource(Res.string.rechazar), color = col.danger, peso = 700) }
             },
-            dismissButton = { TextButton(enabled = !trabajando, onClick = { dialogoRechazo = false }) { Txt(stringResource(R.string.cancelar)) } },
+            dismissButton = { TextButton(enabled = !trabajando, onClick = { dialogoRechazo = false }) { Txt(stringResource(Res.string.cancelar)) } },
             containerColor = col.sheet,
         )
     }
@@ -847,12 +873,12 @@ private fun PantallaPermisos() {
 
     Column(Modifier.fillMaxSize()) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-            Txt(stringResource(R.string.permisos_titulo), tam = 18.0, peso = 700)
+            Txt(stringResource(Res.string.permisos_titulo), tam = 18.0, peso = 700)
             Spacer(Modifier.width(8.dp))
             Chip(permisos.size.toString(), color = col.acc)
         }
         if (permisos.isEmpty()) {
-            Box(Modifier.fillMaxSize(), Alignment.Center) { Txt(stringResource(R.string.sin_permisos), color = col.mut, tam = 15.5) }
+            Box(Modifier.fillMaxSize(), Alignment.Center) { Txt(stringResource(Res.string.sin_permisos), color = col.mut, tam = 15.5) }
         } else {
             LazyColumn(
                 Modifier.fillMaxSize().padding(horizontal = 14.dp),
@@ -876,11 +902,11 @@ private fun PantallaPermisos() {
         val id = permiso.txt("id") ?: ""
         AlertDialog(
             onDismissRequest = { if (!trabajando) paraRevocar = null },
-            title = { Txt(stringResource(R.string.confirmar_revocar), tam = 19.0, peso = 700) },
+            title = { Txt(stringResource(Res.string.confirmar_revocar), tam = 19.0, peso = 700) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Txt(permiso.txt("operacion").orEmpty(), tam = 15.0, peso = 600)
-                    Campo(motivo, { motivo = it }, stringResource(R.string.motivo_revocacion), lineas = 2)
+                    Campo(motivo, { motivo = it }, stringResource(Res.string.motivo_revocacion), lineas = 2)
                     errorRev?.let { Txt(it, color = col.danger, tam = 14.0) }
                 }
             },
@@ -901,9 +927,9 @@ private fun PantallaPermisos() {
                             }
                         }
                     },
-                ) { Txt(stringResource(R.string.revocar), color = col.danger, peso = 700) }
+                ) { Txt(stringResource(Res.string.revocar), color = col.danger, peso = 700) }
             },
-            dismissButton = { TextButton(enabled = !trabajando, onClick = { paraRevocar = null }) { Txt(stringResource(R.string.cancelar)) } },
+            dismissButton = { TextButton(enabled = !trabajando, onClick = { paraRevocar = null }) { Txt(stringResource(Res.string.cancelar)) } },
             containerColor = col.sheet,
         )
     }
@@ -915,10 +941,10 @@ private fun PermisoFila(p: JsonObject, alRevocar: () -> Unit) {
     val maxNull = max == null || max is JsonNull
     val usados = p.txt("usos_usados") ?: "0"
     val usosTexto = if (maxNull) {
-        "$usados · ${stringResource(R.string.sin_tope)}"
+        "$usados · ${stringResource(Res.string.sin_tope)}"
     } else {
         val restantes = p.txt("usos_restantes")
-        "$usados / ${valorLegible(max)}" + if (restantes != null) " · ${stringResource(R.string.restantes, restantes)}" else ""
+        "$usados / ${valorLegible(max)}" + if (restantes != null) " · ${stringResource(Res.string.restantes, restantes)}" else ""
     }
     Caja {
         val estadoPermiso = p.txt("estado_efectivo") ?: p.txt("estado").orEmpty()
@@ -929,17 +955,17 @@ private fun PermisoFila(p: JsonObject, alRevocar: () -> Unit) {
         p.txt("resumen")?.let { Txt(it, tam = 14.5, color = col.mut) }
         p.obj("alcance")?.let { alcance ->
             Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                Txt(stringResource(R.string.campo_alcance), tam = 12.5, peso = 700, color = col.mut)
+                Txt(stringResource(Res.string.campo_alcance), tam = 12.5, peso = 700, color = col.mut)
                 Txt(alcance.entries.joinToString("\n") { (k, v) -> "$k: ${valorLegible(v)}" }, tam = 14.5)
             }
         }
         Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-            p.txt("origen")?.let { Txt("${stringResource(R.string.campo_origen)}: ${etiquetaOrigenUi(it)}", tam = 13.5, color = col.mut) }
-            p.txt("desde")?.let { Txt("${stringResource(R.string.desde)}: ${textoFecha(it)}", tam = 13.5, color = col.mut) }
-            p.txt("hasta")?.let { Txt("${stringResource(R.string.hasta)}: ${textoFecha(it)}", tam = 13.5, color = col.mut) }
-            Txt("${stringResource(R.string.usos)}: $usosTexto", tam = 13.5, color = col.mut)
+            p.txt("origen")?.let { Txt("${stringResource(Res.string.campo_origen)}: ${etiquetaOrigenUi(it)}", tam = 13.5, color = col.mut) }
+            p.txt("desde")?.let { Txt("${stringResource(Res.string.desde)}: ${textoFecha(it)}", tam = 13.5, color = col.mut) }
+            p.txt("hasta")?.let { Txt("${stringResource(Res.string.hasta)}: ${textoFecha(it)}", tam = 13.5, color = col.mut) }
+            Txt("${stringResource(Res.string.usos)}: $usosTexto", tam = 13.5, color = col.mut)
         }
-        BotonGrande(stringResource(R.string.revocar), Modifier.fillMaxWidth(), principal = false) { alRevocar() }
+        BotonGrande(stringResource(Res.string.revocar), Modifier.fillMaxWidth(), principal = false) { alRevocar() }
     }
 }
 
@@ -949,12 +975,12 @@ private fun PantallaAcciones() {
     var abierta by remember { mutableStateOf<String?>(null) }
     Column(Modifier.fillMaxSize()) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-            Txt(stringResource(R.string.acciones_titulo), tam = 18.0, peso = 700)
+            Txt(stringResource(Res.string.acciones_titulo), tam = 18.0, peso = 700)
             Spacer(Modifier.width(8.dp))
             Chip(acciones.size.toString(), color = col.acc)
         }
         if (acciones.isEmpty()) {
-            Box(Modifier.fillMaxSize(), Alignment.Center) { Txt(stringResource(R.string.sin_acciones), color = col.mut, tam = 15.5) }
+            Box(Modifier.fillMaxSize(), Alignment.Center) { Txt(stringResource(Res.string.sin_acciones), color = col.mut, tam = 15.5) }
         } else {
             LazyColumn(
                 Modifier.fillMaxSize().padding(horizontal = 14.dp),
@@ -984,12 +1010,12 @@ private fun AccionFila(a: JsonObject, expandida: Boolean, alTocar: () -> Unit) {
             Txt(a.txt("operacion").orEmpty(), Modifier.weight(1f), tam = 16.5, peso = 700)
             Chip(etiquetaEstado(estado), color = colorEstado(estado))
         }
-        if (incierta) AvisoCaja(stringResource(R.string.resultado_incierto_detalle), col.danger)
+        if (incierta) AvisoCaja(stringResource(Res.string.resultado_incierto_detalle), col.danger)
         a.txt("resumen")?.let { Txt(it, tam = 14.5, color = col.mut) }
         a.txt("motivo_fallo")?.let { Txt(it, tam = 13.5, color = if (incierta) col.danger else col.mut) }
         a.txt("comentario_rechazo")?.let { Txt(it, tam = 13.5, color = col.mut) }
         TextButton(onClick = alTocar) {
-            Txt(if (expandida) stringResource(R.string.plegar) else stringResource(R.string.expandir), color = col.acc, peso = 600)
+            Txt(if (expandida) stringResource(Res.string.plegar) else stringResource(Res.string.expandir), color = col.acc, peso = 600)
         }
         if (expandida) {
             DatosDinamicos(camposDatos(a), omitir = setOf("operacion", "resumen"))

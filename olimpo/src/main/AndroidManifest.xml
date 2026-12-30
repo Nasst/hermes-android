@@ -12,6 +12,7 @@
         android:name=".AppOlimpo"
         android:allowBackup="false"
         android:icon="@mipmap/ic_olimpo"
+        android:localeConfig="@xml/idiomas"
         android:label="@string/app_nombre"
         android:supportsRtl="true"
         android:theme="@style/TemaOlimpo"

@@ -1,5 +1,6 @@
 package ar.casa.olimpo
 
+import ar.casa.olimpo.recursos.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -20,7 +21,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.Font
+import org.jetbrains.compose.resources.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
@@ -63,8 +64,11 @@ val LocalPaleta = staticCompositionLocalOf { OscuroOlimpo }
 val col: Paleta @Composable get() = LocalPaleta.current
 
 @OptIn(androidx.compose.ui.text.ExperimentalTextApi::class)
-private fun fig(p: Int) = Font(R.font.figtree, FontWeight(p), variationSettings = FontVariation.Settings(FontVariation.weight(p)))
-val Figtree = FontFamily(fig(400), fig(500), fig(600), fig(700))
+@Composable
+private fun fig(p: Int) = Font(Res.font.figtree, FontWeight(p), variationSettings = FontVariation.Settings(FontVariation.weight(p)))
+
+private val LocalFigtree = staticCompositionLocalOf<FontFamily> { FontFamily.Default }
+val Figtree: FontFamily @Composable get() = LocalFigtree.current
 
 @Composable
 fun TemaOlimpo(contenido: @Composable () -> Unit) {
@@ -84,7 +88,8 @@ fun TemaOlimpo(contenido: @Composable () -> Unit) {
         error = p.danger,
     )
     MaterialTheme(esquema) {
-        CompositionLocalProvider(LocalPaleta provides p, LocalContentColor provides p.ink) {
+        val figtree = FontFamily(fig(400), fig(500), fig(600), fig(700))
+        CompositionLocalProvider(LocalPaleta provides p, LocalContentColor provides p.ink, LocalFigtree provides figtree) {
             androidx.compose.material3.ProvideTextStyle(
                 TextStyle(fontFamily = Figtree, fontSize = 16.sp, lineHeight = 23.sp, color = p.ink),
                 contenido,

@@ -1,0 +1,43 @@
+package ar.casa.olimpo
+
+import ar.casa.olimpo.recursos.*
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.json.JsonObject
+import org.jetbrains.compose.resources.ExperimentalResourceApi
+import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.getPluralString
+import org.jetbrains.compose.resources.getString
+
+/** Lo que cada sistema hace a su manera. */
+interface Plataforma {
+    fun leer(clave: String): String?
+    /** Un valor nulo borra la clave. */
+    fun guardar(vararg valores: Pair<String, String?>)
+
+    fun leerToken(): String?
+    fun guardarToken(token: String)
+    fun borrarToken()
+
+    /** Cambió si hay que seguir conectado con la app cerrada. */
+    fun ajustarSegundoPlano()
+
+    fun avisarTarjeta(card: JsonObject)
+    fun avisarRespuesta(texto: String)
+    fun cancelarTarjeta(id: String)
+    fun borrarAvisos()
+}
+
+/**
+ * Carga todos los textos por adelantado. Compose Resources 1.13.0 puede bloquear para siempre el hilo
+ * principal si dibuja un texto todavía sin cargar desde una corrutina `Unconfined` o `Main.immediate`.
+ */
+@OptIn(ExperimentalResourceApi::class)
+fun cargarTextos() = runBlocking(Dispatchers.Default) {
+    Res.allStringResources.values.forEach { launch { getString(it) } }
+    Res.allPluralStringResources.values.forEach { launch { getPluralString(it, 1) } }
+}
+
+/** Texto traducido, fuera de las pantallas. */
+fun tx(texto: StringResource, vararg valores: Any): String = runBlocking { getString(texto, *valores) }

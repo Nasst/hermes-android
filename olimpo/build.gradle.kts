@@ -54,15 +54,10 @@ android {
         compose = true
         resValues = true
     }
-    androidResources { generateLocaleConfig = true; localeFilters += listOf("en", "es") }
-    testOptions { unitTests.isReturnDefaultValues = true }
+    androidResources { localeFilters += listOf("en", "es") }
 }
 
 dependencies {
-    implementation(platform("androidx.compose:compose-bom:2026.12.00"))
-    implementation("androidx.compose.material3:material3")
+    implementation(project(":comun"))
     implementation("androidx.activity:activity-compose:1.13.1")
-    implementation("com.squareup.okhttp3:okhttp:5.5.1")
-    implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.13.0")
-    testImplementation("junit:junit:4.13.2")
 }

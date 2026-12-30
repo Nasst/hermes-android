@@ -23,7 +23,7 @@ jobs:
       - name: Check that the tag matches Olimpo's app version
         run: grep -qxF "val versionApp = \"${GITHUB_REF_NAME#olimpo-v}\"" olimpo/build.gradle.kts
       - name: Test
-        run: ./gradlew --no-daemon :olimpo:testEstableDebugUnitTest
+        run: ./gradlew --no-daemon :comun:escritorioTest
       - name: Build and sign
         env:
           CLAVE_BASE64: ${{ secrets.OLIMPO_APP_CLAVE_BASE64 }}

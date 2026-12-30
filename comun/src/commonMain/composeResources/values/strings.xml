@@ -1,9 +1,10 @@
 <resources>
     <string name="conectar_titulo">Connect to Olimpo</string>
     <string name="direccion">Address</string>
-    <string name="direccion_ej">http://10.0.2.2:8788</string>
+    <string name="abrir">Open</string>
+    <string name="salir">Quit</string>
     <string name="token">Access token</string>
-    <string name="token_no_queda">The token is stored encrypted on this phone and never written to logs.</string>
+    <string name="token_no_queda">The token is stored encrypted on this device and never written to logs.</string>
     <string name="conectar">Connect</string>
     <string name="conectando">Connecting…</string>
     <string name="guardar">Save</string>
@@ -176,20 +177,20 @@
     <string name="origen_tipo_agente">Factory default</string>
     <string name="campo_duracion">Duration</string>
     <plurals name="dura_desde_aprobacion_minutos">
-        <item quantity="one">Lasts %d minute from approval</item>
-        <item quantity="other">Lasts %d minutes from approval</item>
+        <item quantity="one">Lasts %1$d minute from approval</item>
+        <item quantity="other">Lasts %1$d minutes from approval</item>
     </plurals>
     <plurals name="dura_desde_aprobacion_horas">
-        <item quantity="one">Lasts %d hour from approval</item>
-        <item quantity="other">Lasts %d hours from approval</item>
+        <item quantity="one">Lasts %1$d hour from approval</item>
+        <item quantity="other">Lasts %1$d hours from approval</item>
     </plurals>
     <plurals name="dura_desde_aprobacion_dias">
-        <item quantity="one">Lasts %d day from approval</item>
-        <item quantity="other">Lasts %d days from approval</item>
+        <item quantity="one">Lasts %1$d day from approval</item>
+        <item quantity="other">Lasts %1$d days from approval</item>
     </plurals>
     <plurals name="dura_desde_aprobacion_segundos">
-        <item quantity="one">Lasts %d second from approval</item>
-        <item quantity="other">Lasts %d seconds from approval</item>
+        <item quantity="one">Lasts %1$d second from approval</item>
+        <item quantity="other">Lasts %1$d seconds from approval</item>
     </plurals>
 
     <!-- Chat -->
@@ -213,7 +214,7 @@
     <string name="paso_permisos_pedir">Ask for permission</string>
     <string name="paso_permisos_ver">Check permissions and time</string>
     <plurals name="chat_tarjetas">
-        <item quantity="one">%d card needs your decision</item>
-        <item quantity="other">%d cards need your decision</item>
+        <item quantity="one">%1$d card needs your decision</item>
+        <item quantity="other">%1$d cards need your decision</item>
     </plurals>
 </resources>

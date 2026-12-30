@@ -1,5 +1,6 @@
 package ar.casa.olimpo
 
+import ar.casa.olimpo.recursos.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -15,9 +16,12 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.res.pluralStringResource
-import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.input.key.*
+import org.jetbrains.compose.resources.pluralStringResource
+import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
@@ -42,7 +46,7 @@ fun PantallaChat(borrador: String, alEscribir: (String) -> Unit, alAbrirTarjeta:
         Box(Modifier.weight(1f).fillMaxWidth()) {
             if (items.isEmpty()) {
                 Txt(
-                    stringResource(if (Nucleo.sinAsistente) R.string.chat_sin_asistente else if (chat == null) R.string.chat_cargando else R.string.chat_vacio),
+                    stringResource(if (Nucleo.sinAsistente) Res.string.chat_sin_asistente else if (chat == null) Res.string.chat_cargando else Res.string.chat_vacio),
                     Modifier.align(Alignment.Center).padding(24.dp), color = col.mut, tam = 15.5,
                 )
             } else {
@@ -62,16 +66,16 @@ fun PantallaChat(borrador: String, alEscribir: (String) -> Unit, alAbrirTarjeta:
                     Arrangement.spacedBy(10.dp), Alignment.CenterVertically,
                 ) {
                     Icono(Ic.escudo, 20.dp, col.acc)
-                    Txt(pluralStringResource(R.plurals.chat_tarjetas, esperando.size, esperando.size), Modifier.weight(1f), tam = 15.0, peso = 600)
+                    Txt(pluralStringResource(Res.plurals.chat_tarjetas, esperando.size, esperando.size), Modifier.weight(1f), tam = 15.0, peso = 600)
                     Icono(Ic.chevron, 18.dp, col.mut)
                 }
             }
             if (chat?.respondiendo == true) {
                 Row(Modifier.fillMaxWidth().padding(start = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.size(8.dp).clip(RoundedCornerShape(50)).background(col.acc))
-                    Txt(stringResource(if (cortando) R.string.chat_cortando else R.string.chat_pensando), Modifier.weight(1f).padding(start = 10.dp), tam = 14.5, color = col.mut)
+                    Txt(stringResource(if (cortando) Res.string.chat_cortando else Res.string.chat_pensando), Modifier.weight(1f).padding(start = 10.dp), tam = 14.5, color = col.mut)
                     if (!cortando) Txt(
-                        stringResource(R.string.chat_cortar),
+                        stringResource(Res.string.chat_cortar),
                         Modifier.clip(RoundedCornerShape(12.dp)).clickable {
                             cortando = true
                             error = null
@@ -84,16 +88,39 @@ fun PantallaChat(borrador: String, alEscribir: (String) -> Unit, alAbrirTarjeta:
                 }
             }
             if (chat?.estadoCabeza == "error") {
-                Txt(stringResource(R.string.chat_error, chat.detalleCabeza ?: "—"), Modifier.padding(horizontal = 6.dp), tam = 14.0, color = col.danger, lineas = 4)
+                Txt(stringResource(Res.string.chat_error, chat.detalleCabeza ?: "—"), Modifier.padding(horizontal = 6.dp), tam = 14.0, color = col.danger, lineas = 4)
             }
             error?.let { Txt(it, Modifier.padding(horizontal = 6.dp), tam = 14.0, color = col.danger) }
             val puede = chat != null && !enviando && borrador.isNotBlank()
-            val etiqueta = stringResource(R.string.chat_escribir)
+            val etiqueta = stringResource(Res.string.chat_escribir)
+            val escrito by rememberUpdatedState(borrador)
+            fun enviar() {
+                if (!puede) return
+                val texto = borrador.trim()
+                enviando = true
+                cortando = false
+                error = null
+                alEscribir("")
+                alcance.launch {
+                    // Si falla, el texto vuelve al campo, delante de lo que se haya escrito mientras tanto.
+                    runCatching { Nucleo.escribir(texto) }.onFailure {
+                        error = Nucleo.mensajeError(it)
+                        alEscribir(listOf(texto, escrito).filter(String::isNotBlank).joinToString("\n"))
+                    }
+                    enviando = false
+                }
+            }
+            val foco = remember { FocusRequester() }
+            if (ENTER_ENVIA) LaunchedEffect(Unit) { foco.requestFocus() }
             Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 BasicTextField(
                     value = borrador,
                     onValueChange = alEscribir,
-                    modifier = Modifier.weight(1f).semantics { contentDescription = etiqueta },
+                    modifier = Modifier.weight(1f).focusRequester(foco).onPreviewKeyEvent {
+                        val manda = ENTER_ENVIA && it.key == Key.Enter && !it.isShiftPressed
+                        if (manda && it.type == KeyEventType.KeyDown) enviar()
+                        manda
+                    }.semantics { contentDescription = etiqueta },
                     maxLines = 6,
                     textStyle = TextStyle(color = col.ink, fontSize = 16.5.sp, lineHeight = 23.sp, fontFamily = Figtree),
                     cursorBrush = SolidColor(col.acc),
@@ -110,21 +137,11 @@ fun PantallaChat(borrador: String, alEscribir: (String) -> Unit, alAbrirTarjeta:
                     },
                 )
                 BotonIcono(
-                    Ic.enviar, stringResource(R.string.chat_enviar),
+                    Ic.enviar, stringResource(Res.string.chat_enviar),
                     Modifier.clip(RoundedCornerShape(50)).background(if (puede) col.acc else col.soft),
                     color = if (puede) col.onacc else col.mut, tam = 48.dp,
                 ) {
-                    if (puede) {
-                        enviando = true
-                        error = null
-                        alcance.launch {
-                            // Si falla, el texto queda en el campo para volver a mandarlo.
-                            runCatching { Nucleo.escribir(borrador.trim()) }
-                                .onSuccess { alEscribir("") }
-                                .onFailure { error = Nucleo.mensajeError(it) }
-                            enviando = false
-                        }
-                    }
+                    enviar()
                 }
             }
         }
@@ -142,13 +159,13 @@ private fun FilaChat(item: ItemChat) {
                     tam = 16.5,
                 )
             }
-            if (item.enCamino) Txt(stringResource(R.string.chat_en_camino), Modifier.padding(top = 3.dp, end = 6.dp), tam = 12.5, color = col.mut)
+            if (item.enCamino) Txt(stringResource(Res.string.chat_en_camino), Modifier.padding(top = 3.dp, end = 6.dp), tam = 12.5, color = col.mut)
         }
         is ItemChat.Suyo -> SelectionContainer { MarkdownVista(item.texto) }
         is ItemChat.Pasos -> Column(verticalArrangement = Arrangement.spacedBy(6.dp)) { item.pasos.forEach { FilaPaso(it) } }
-        is ItemChat.Aviso -> Nota(stringResource(R.string.chat_aviso))
-        is ItemChat.Corte -> Nota(stringResource(R.string.chat_cortada))
-        is ItemChat.Resumen -> Nota(stringResource(R.string.chat_resumida))
+        is ItemChat.Aviso -> Nota(stringResource(Res.string.chat_aviso))
+        is ItemChat.Corte -> Nota(stringResource(Res.string.chat_cortada))
+        is ItemChat.Resumen -> Nota(stringResource(Res.string.chat_resumida))
     }
 }
 
@@ -166,10 +183,10 @@ private fun FilaPaso(paso: PasoChat) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Icono(icono, 16.dp, color)
         val nombre = when (paso.nombre) {
-            "leer_url" -> stringResource(R.string.paso_leer_url)
-            "ejecutar" -> stringResource(R.string.paso_ejecutar)
-            "permisos_pedir" -> stringResource(R.string.paso_permisos_pedir)
-            "permisos_ver" -> stringResource(R.string.paso_permisos_ver)
+            "leer_url" -> stringResource(Res.string.paso_leer_url)
+            "ejecutar" -> stringResource(Res.string.paso_ejecutar)
+            "permisos_pedir" -> stringResource(Res.string.paso_permisos_pedir)
+            "permisos_ver" -> stringResource(Res.string.paso_permisos_ver)
             else -> paso.nombre // una herramienta nueva se muestra con su nombre
         }
         Txt(listOfNotNull(nombre, paso.detalle?.replace('\n', ' ')).joinToString(" · "), tam = 14.0, color = col.mut, lineas = 1)

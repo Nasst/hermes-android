@@ -31,7 +31,7 @@ if (-not $serial) {
     throw "No hay dispositivo ADB conectado. Activá Depuración inalámbrica y pasá IP:PUERTO."
 }
 
-& .\gradlew.bat --no-daemon :olimpo:testDevDebugUnitTest :olimpo:assembleDevDebug *> build.log
+& .\gradlew.bat --no-daemon :comun:escritorioTest :olimpo:assembleDevDebug *> build.log
 if ($LASTEXITCODE -ne 0) {
     Get-Content build.log | Select-String -Pattern '^e:|FAILED|went wrong|AssertionError|BUILD' -Context 0,3 | Select-Object -First 60
     exit 1

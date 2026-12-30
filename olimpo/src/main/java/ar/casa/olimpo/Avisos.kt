@@ -1,5 +1,6 @@
 package ar.casa.olimpo
 
+import ar.casa.olimpo.recursos.*
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -24,20 +25,20 @@ object AvisosOlimpo {
     fun canales(c: Context) {
         nm(c).createNotificationChannels(
             listOf(
-                NotificationChannel(CANAL_TARJETAS, c.getString(R.string.canal_tarjetas), NotificationManager.IMPORTANCE_HIGH).apply {
-                    description = c.getString(R.string.canal_tarjetas_desc)
+                NotificationChannel(CANAL_TARJETAS, tx(Res.string.canal_tarjetas), NotificationManager.IMPORTANCE_HIGH).apply {
+                    description = tx(Res.string.canal_tarjetas_desc)
                 },
-                NotificationChannel(CANAL_RESPUESTAS, c.getString(R.string.canal_respuestas), NotificationManager.IMPORTANCE_HIGH),
-                NotificationChannel(CANAL_CONEXION, c.getString(R.string.canal_conexion), NotificationManager.IMPORTANCE_MIN),
+                NotificationChannel(CANAL_RESPUESTAS, tx(Res.string.canal_respuestas), NotificationManager.IMPORTANCE_HIGH),
+                NotificationChannel(CANAL_CONEXION, tx(Res.string.canal_conexion), NotificationManager.IMPORTANCE_MIN),
             )
         )
     }
 
     fun etiquetaTipo(c: Context, tipo: String?): String = when (tipo) {
-        "permiso" -> c.getString(R.string.tipo_permiso)
-        "acciones" -> c.getString(R.string.tipo_acciones)
-        "entorno" -> c.getString(R.string.tipo_entorno)
-        else -> c.getString(R.string.tipo_desconocido, tipo ?: "?")
+        "permiso" -> tx(Res.string.tipo_permiso)
+        "acciones" -> tx(Res.string.tipo_acciones)
+        "entorno" -> tx(Res.string.tipo_entorno)
+        else -> tx(Res.string.tipo_desconocido, tipo ?: "?")
     }
 
     private fun abrirTarjeta(c: Context, id: String): PendingIntent {
@@ -56,7 +57,7 @@ object AvisosOlimpo {
         val resumen = resumenTarjeta(card).take(300)
         val tipo = etiquetaTipo(c, card.txt("tipo"))
         val cuerpo = if (resumen.isNotBlank()) "$tipo · $resumen" else tipo
-        val titulo = c.getString(R.string.notif_titulo)
+        val titulo = tx(Res.string.notif_titulo)
         val abrir = abrirTarjeta(c, id)
         val n = Notification.Builder(c, CANAL_TARJETAS)
             .setSmallIcon(R.drawable.aviso_olimpo)
@@ -75,8 +76,8 @@ object AvisosOlimpo {
             Intent(c, AccionRechazar::class.java).setAction(ACCION_RECHAZAR).putExtra(MainActivity.EXTRA_TARJETA, id),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
-        n.addAction(Notification.Action.Builder(null, c.getString(R.string.rechazar), rechazar).setAuthenticationRequired(true).build())
-        n.addAction(Notification.Action.Builder(null, c.getString(R.string.revisar), abrir).setAuthenticationRequired(true).build())
+        n.addAction(Notification.Action.Builder(null, tx(Res.string.rechazar), rechazar).setAuthenticationRequired(true).build())
+        n.addAction(Notification.Action.Builder(null, tx(Res.string.revisar), abrir).setAuthenticationRequired(true).build())
         // A propósito no hay acción para aprobar desde el aviso: aprobar requiere ver la tarjeta completa.
         nm(c).notify(id.hashCode(), n.build())
     }
@@ -91,7 +92,7 @@ object AvisosOlimpo {
             Notification.Builder(c, CANAL_RESPUESTAS)
                 .setSmallIcon(R.drawable.aviso_olimpo)
                 .setColor(c.getColor(R.color.acento_olimpo))
-                .setContentTitle(c.getString(R.string.notif_respuesta))
+                .setContentTitle(tx(Res.string.notif_respuesta))
                 .setContentText(plano)
                 .setStyle(Notification.BigTextStyle().bigText(plano))
                 .setContentIntent(abrir)
@@ -118,8 +119,8 @@ object AvisosOlimpo {
         val n = Notification.Builder(c, CANAL_TARJETAS)
             .setSmallIcon(R.drawable.aviso_olimpo)
             .setColor(c.getColor(R.color.acento_olimpo))
-            .setContentTitle(c.getString(R.string.notif_rechazo_fallo))
-            .setContentText(c.getString(R.string.notif_rechazo_fallo_desc))
+            .setContentTitle(tx(Res.string.notif_rechazo_fallo))
+            .setContentText(tx(Res.string.notif_rechazo_fallo_desc))
             .setContentIntent(abrir)
             .setAutoCancel(true)
             .build()
@@ -150,11 +151,11 @@ class ServicioConexion : Service() {
         val notif = Notification.Builder(this, AvisosOlimpo.CANAL_CONEXION)
             .setSmallIcon(R.drawable.aviso_olimpo)
             .setColor(getColor(R.color.acento_olimpo))
-            .setContentTitle(getString(R.string.notif_conexion))
+            .setContentTitle(tx(Res.string.notif_conexion))
             .setOngoing(true)
             .build()
         startForeground(7, notif, ServiceInfo.FOREGROUND_SERVICE_TYPE_REMOTE_MESSAGING)
-        Nucleo.iniciar(applicationContext)
+        Nucleo.iniciar(PlataformaAndroid(applicationContext))
         Nucleo.asegurarConexionActiva()
         return START_STICKY
     }
@@ -172,7 +173,7 @@ class ServicioConexion : Service() {
 
 class ArranqueOlimpo : BroadcastReceiver() {
     override fun onReceive(c: Context, i: Intent) {
-        Nucleo.iniciar(c.applicationContext)
+        Nucleo.iniciar(PlataformaAndroid(c.applicationContext))
         if (Nucleo.configurado && Nucleo.segundoPlano) ServicioConexion.ajustar(c)
     }
 }
@@ -180,7 +181,8 @@ class ArranqueOlimpo : BroadcastReceiver() {
 class AppOlimpo : android.app.Application() {
     override fun onCreate() {
         super.onCreate()
+        kotlin.concurrent.thread { cargarTextos() }
         AvisosOlimpo.canales(this)
-        Nucleo.iniciar(this)
+        Nucleo.iniciar(PlataformaAndroid(this))
     }
 }

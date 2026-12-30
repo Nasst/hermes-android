@@ -28,7 +28,7 @@ if [ -z "$SERIAL" ]; then
     exit 1
 fi
 
-./gradlew --no-daemon :olimpo:testDevDebugUnitTest :olimpo:assembleDevDebug > build.log 2>&1 || {
+./gradlew --no-daemon :comun:escritorioTest :olimpo:assembleDevDebug > build.log 2>&1 || {
     grep -E "^e:|FAILED|went wrong|AssertionError|BUILD" -A3 build.log | head -80
     exit 1
 }

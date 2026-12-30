@@ -1,7 +1,6 @@
 package ar.casa.olimpo
 
-import android.content.Context
-import android.content.SharedPreferences
+import ar.casa.olimpo.recursos.*
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import kotlinx.coroutines.*
@@ -15,11 +14,7 @@ private class SenalRefresco : Exception()
 
 /** Estado global de la app y conexión SSE con Olimpo. Todo se actualiza en el hilo principal. */
 object Nucleo {
-    lateinit var app: Context
-        private set
-
-    private val prefs: SharedPreferences by lazy { app.getSharedPreferences("olimpo", Context.MODE_PRIVATE) }
-    private val caja: CajaSegura by lazy { CajaSegura(app) }
+    private lateinit var plataforma: Plataforma
     val alcance = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
     var servidor by androidx.compose.runtime.mutableStateOf("")
@@ -54,30 +49,30 @@ object Nucleo {
 
     val configurado: Boolean get() = servidor.isNotBlank() && tieneToken
 
-    fun iniciar(c: Context) {
+    fun iniciar(p: Plataforma) {
         if (iniciado) return
         iniciado = true
-        app = c.applicationContext
-        servidor = prefs.getString("servidor", "").orEmpty()
-        segundoPlano = prefs.getBoolean("segundo_plano", true)
+        plataforma = p
+        servidor = p.leer("servidor").orEmpty()
+        segundoPlano = p.leer("segundo_plano") != "false"
         notificadas.clear()
-        notificadas.addAll(prefs.getStringSet("notificadas", emptySet()).orEmpty())
+        notificadas.addAll(p.leer("notificadas").orEmpty().split("\n").filter { it.isNotEmpty() })
         tieneToken = leerToken() != null
         if (configurado) {
             iniciarConexion()
-            if (segundoPlano) ServicioConexion.ajustar(app)
+            if (segundoPlano) plataforma.ajustarSegundoPlano()
         } else {
             conexion = EstadoConexion.SIN_CONFIG
         }
     }
 
-    private fun leerToken(): String? = runCatching { caja.leer() }.getOrNull()
+    private fun leerToken(): String? = runCatching { plataforma.leerToken() }.getOrNull()
 
     fun mensajeError(e: Throwable?): String = when (e) {
-        is SinPermiso -> app.getString(R.string.token_rechazado)
-        is ErrorApi -> if (e.codigo == 401) app.getString(R.string.token_rechazado) else (e.message ?: app.getString(R.string.error_http, e.codigo))
-        is IOException -> app.getString(R.string.error_red)
-        else -> e?.message ?: app.getString(R.string.error_red)
+        is SinPermiso -> tx(Res.string.token_rechazado)
+        is ErrorApi -> if (e.codigo == 401) tx(Res.string.token_rechazado) else (e.message ?: tx(Res.string.error_http, e.codigo))
+        is IOException -> tx(Res.string.error_red)
+        else -> e?.message ?: tx(Res.string.error_red)
     }
 
     // ---- configuración
@@ -87,12 +82,12 @@ object Nucleo {
         val normalizada = if ("://" in texto) texto else "http://$texto"
         val url = normalizada.toHttpUrlOrNull()
         if (url == null) {
-            fin(app.getString(R.string.url_invalida))
+            fin(tx(Res.string.url_invalida))
             return
         }
         val token = tokenNuevo.trim().ifEmpty { leerToken().orEmpty() }
         if (token.isBlank()) {
-            fin(app.getString(R.string.token_invalido))
+            fin(tx(Res.string.token_invalido))
             return
         }
         alcance.launch {
@@ -102,14 +97,14 @@ object Nucleo {
                 val tokenAnterior = leerToken()
                 val cambioConexion = servidor != url.toString() || (tokenNuevo.isNotBlank() && tokenNuevo.trim() != tokenAnterior)
                 if (cambioConexion) limpiarEstadoLocal()
-                if (tokenNuevo.isNotBlank()) caja.guardar(tokenNuevo.trim())
-                prefs.edit().putString("servidor", url.toString()).putBoolean("segundo_plano", avisosSegundoPlano).apply()
+                if (tokenNuevo.isNotBlank()) plataforma.guardarToken(tokenNuevo.trim())
+                plataforma.guardar("servidor" to url.toString(), "segundo_plano" to avisosSegundoPlano.toString())
                 servidor = url.toString()
                 tieneToken = true
                 segundoPlano = avisosSegundoPlano
                 problema = null
                 iniciarConexion()
-                ServicioConexion.ajustar(app)
+                plataforma.ajustarSegundoPlano()
                 null
             } catch (e: Throwable) {
                 mensajeError(e)
@@ -119,8 +114,8 @@ object Nucleo {
 
     fun ponerSegundoPlano(v: Boolean) {
         segundoPlano = v
-        prefs.edit().putBoolean("segundo_plano", v).apply()
-        ServicioConexion.ajustar(app)
+        plataforma.guardar("segundo_plano" to v.toString())
+        plataforma.ajustarSegundoPlano()
         if (v && configurado) asegurarConexionActiva()
     }
 
@@ -131,14 +126,14 @@ object Nucleo {
         chat = null
         sinAsistente = false
         notificadas.clear()
-        prefs.edit().remove("notificadas").remove("chat_visto").apply()
-        AvisosOlimpo.borrarTodo(app)
+        plataforma.guardar("notificadas" to null, "chat_visto" to null)
+        plataforma.borrarAvisos()
     }
 
     fun cerrarSesion() {
         detenerConexion()
-        caja.borrar()
-        prefs.edit().remove("servidor").remove("notificadas").remove("chat_visto").apply()
+        plataforma.borrarToken()
+        plataforma.guardar("servidor" to null, "notificadas" to null, "chat_visto" to null)
         servidor = ""
         tieneToken = false
         datos = EstadoDatos()
@@ -148,8 +143,8 @@ object Nucleo {
         notificadas.clear()
         conexion = EstadoConexion.SIN_CONFIG
         problema = null
-        AvisosOlimpo.borrarTodo(app)
-        ServicioConexion.ajustar(app)
+        plataforma.borrarAvisos()
+        plataforma.ajustarSegundoPlano()
     }
 
     // ---- conexión SSE
@@ -215,7 +210,7 @@ object Nucleo {
                 throw e
             } catch (e: SinPermiso) {
                 conexion = EstadoConexion.ERROR_TOKEN
-                problema = app.getString(R.string.token_rechazado)
+                problema = tx(Res.string.token_rechazado)
                 return
             } catch (e: Throwable) {
                 conexion = EstadoConexion.RECONECTANDO
@@ -249,7 +244,7 @@ object Nucleo {
         val sobran = notificadas.filter { it !in idsPendientes }
         for (id in sobran) {
             notificadas.remove(id)
-            AvisosOlimpo.cancelarTarjeta(app, id)
+            plataforma.cancelarTarjeta(id)
         }
         guardarNotificadas()
     }
@@ -259,18 +254,18 @@ object Nucleo {
         if (debeNotificar(card, notificadas)) {
             notificadas.add(id)
             guardarNotificadas()
-            AvisosOlimpo.notificarTarjeta(app, card)
+            plataforma.avisarTarjeta(card)
         }
     }
 
     private fun cancelarNotificada(id: String) {
         val estaba = notificadas.remove(id)
         if (estaba) guardarNotificadas()
-        AvisosOlimpo.cancelarTarjeta(app, id)
+        plataforma.cancelarTarjeta(id)
     }
 
     private fun guardarNotificadas() {
-        prefs.edit().putStringSet("notificadas", HashSet(notificadas)).apply()
+        plataforma.guardar("notificadas" to notificadas.joinToString("\n"))
     }
 
     private fun programarRefresco(retraso: Long = 250) {
@@ -299,7 +294,7 @@ object Nucleo {
                 throw e
             } catch (e: SinPermiso) {
                 conexion = EstadoConexion.ERROR_TOKEN
-                problema = app.getString(R.string.token_rechazado)
+                problema = tx(Res.string.token_rechazado)
                 return
             } catch (e: Throwable) {
                 problema = mensajeError(e)
@@ -347,10 +342,10 @@ object Nucleo {
 
     private fun marcarVistoOAvisar() {
         val c = chat ?: return
-        val visto = if (prefs.contains("chat_visto")) prefs.getLong("chat_visto", 0L) else null
-        if (!visible) respuestaSinVer(c, visto)?.let { AvisosOlimpo.notificarRespuesta(app, it.obj("datos")?.txt("texto").orEmpty()) }
+        val visto = plataforma.leer("chat_visto")?.toLongOrNull()
+        if (!visible) respuestaSinVer(c, visto)?.let { plataforma.avisarRespuesta(it.obj("datos")?.txt("texto").orEmpty()) }
         // Lo avisado también cuenta como visto: no se avisa dos veces.
-        if (visto == null || c.ultimoSeq != visto) prefs.edit().putLong("chat_visto", c.ultimoSeq).apply()
+        if (visto == null || c.ultimoSeq != visto) plataforma.guardar("chat_visto" to c.ultimoSeq.toString())
     }
 
     suspend fun escribir(texto: String) {

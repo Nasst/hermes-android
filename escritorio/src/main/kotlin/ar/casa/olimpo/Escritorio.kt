@@ -1,0 +1,93 @@
+package ar.casa.olimpo
+
+import androidx.compose.runtime.*
+import androidx.compose.ui.graphics.painter.BitmapPainter
+import androidx.compose.ui.input.key.*
+import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.*
+import ar.casa.olimpo.recursos.*
+import kotlinx.coroutines.delay
+import org.jetbrains.compose.resources.decodeToImageBitmap
+import org.jetbrains.compose.resources.stringResource
+import java.nio.channels.FileChannel
+import java.nio.file.Path
+import java.nio.file.StandardOpenOption.CREATE
+import java.nio.file.StandardOpenOption.WRITE
+import kotlin.io.path.*
+
+private fun carpetaDatos(): Path =
+    (System.getenv("OLIMPO_APP_DATOS")?.let(::Path) ?: (Path(System.getenv("APPDATA") ?: System.getProperty("user.home")) / "Olimpo"))
+        .createDirectories()
+
+fun main() {
+    val carpeta = carpetaDatos()
+    val pedido = carpeta / "mostrar"
+    // Una sola a la vez: si ya está abierta (quizás sólo junto al reloj), le pide que se muestre.
+    val traba = FileChannel.open(carpeta / "en-uso", CREATE, WRITE).tryLock()
+    if (traba == null) {
+        pedido.writeText("")
+        return
+    }
+    pedido.deleteIfExists()
+    cargarTextos()
+    val plataforma = PlataformaEscritorio(carpeta)
+    val icono = BitmapPainter(PlataformaEscritorio::class.java.getResourceAsStream("/icono.png")!!.use { it.readBytes() }.decodeToImageBitmap())
+
+    application {
+        var abierta by remember { mutableStateOf(true) }
+        var alFrente by remember { mutableIntStateOf(0) }
+        var tarjeta by remember { mutableStateOf<String?>(null) }
+        var abrirChat by remember { mutableStateOf(false) }
+        val ventana = rememberWindowState(width = 1180.dp, height = 800.dp, position = WindowPosition(androidx.compose.ui.Alignment.Center))
+
+        fun mostrar() {
+            abierta = true
+            ventana.isMinimized = false
+            alFrente++
+        }
+
+        fun salir() {
+            Nucleo.detenerConexion()
+            exitApplication()
+        }
+
+        LaunchedEffect(Unit) {
+            Nucleo.iniciar(plataforma)
+            while (true) {
+                delay(400)
+                if (pedido.deleteIfExists()) mostrar()
+            }
+        }
+
+        // Siempre está: sin ícono junto al reloj, Windows no muestra avisos.
+        Tray(
+            icon = icono, state = plataforma.bandeja, tooltip = "Olimpo",
+            onAction = {
+                when (val destino = plataforma.ultimoAviso) {
+                    is Destino.Tarjeta -> tarjeta = destino.id
+                    Destino.Chat -> abrirChat = true
+                    null -> {}
+                }
+                plataforma.ultimoAviso = null
+                mostrar()
+            },
+            menu = {
+                Item(stringResource(Res.string.abrir), onClick = ::mostrar)
+                Item(stringResource(Res.string.salir), onClick = ::salir)
+            },
+        )
+
+        Window(
+            onCloseRequest = { if (plataforma.enBandeja) abierta = false else salir() },
+            state = ventana, visible = abierta, title = "Olimpo", icon = icono,
+            onKeyEvent = { it.type == KeyEventType.KeyDown && it.key == Key.Escape && volverAtras() },
+        ) {
+            LaunchedEffect(Unit) { window.minimumSize = java.awt.Dimension(420, 560) }
+            LaunchedEffect(alFrente) { if (alFrente > 0) { window.toFront(); window.requestFocus() } }
+            val mirando = abierta && LocalWindowInfo.current.isWindowFocused
+            LaunchedEffect(mirando) { Nucleo.visible = mirando }
+            TemaOlimpo { RaizOlimpo(tarjeta, { tarjeta = null }, abrirChat, { abrirChat = false }) }
+        }
+    }
+}

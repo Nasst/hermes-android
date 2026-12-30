@@ -93,7 +93,7 @@ In `app/src/main/java/ar/casa/hermes/`:
 
 ## Olimpo module
 
-This repository also contains **Olimpo** (`:olimpo`, `ar.casa.olimpo`), a separate native app for the Olimpo agent system. It has its own id, icon, version, theme and F-Droid metadata, and a development variant (`ar.casa.olimpo.dev`, "Olimpo dev") that can be installed alongside the stable app. See [`olimpo/README.md`](olimpo/README.md). Hermes (`:app`) is unchanged and keeps its own releases and tags.
+This repository also contains **Olimpo** (`:comun`, `:olimpo` and `:escritorio`; `ar.casa.olimpo`), a separate native app for the Olimpo agent system, for Android and Windows. It has its own id, icon, version, theme and F-Droid metadata, and a development variant (`ar.casa.olimpo.dev`, "Olimpo dev") that can be installed alongside the stable app. See [`olimpo/README.md`](olimpo/README.md). Hermes (`:app`) is unchanged and keeps its own releases and tags.
 
 ## License
 

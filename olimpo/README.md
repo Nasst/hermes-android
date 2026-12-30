@@ -1,6 +1,14 @@
-# Olimpo for Android
+# Olimpo for Android and desktop
 
-Cliente nativo (Kotlin + Jetpack Compose) para Olimpo, el sistema de agentes con asistente permanente y agentes privilegiados efímeros. Vive como módulo `:olimpo` en este repo, con su propio id `ar.casa.olimpo`, ícono, versión y tema oscuro fijo.
+Cliente nativo (Kotlin + Compose Multiplatform) para Olimpo, el sistema de agentes con asistente permanente y agentes privilegiados efímeros. Tiene su propio id `ar.casa.olimpo`, ícono, versión y tema oscuro fijo.
+
+| Módulo | Qué tiene |
+|---|---|
+| `:comun` | Lógica, conexión, pantallas y textos. `jvmComun` lo usan las dos apps; lo propio de cada sistema va detrás de `Plataforma` y `Adaptacion.kt`. |
+| `:olimpo` | App Android: avisos, servicio en segundo plano y token en el Keystore. |
+| `:escritorio` | App de Windows: ventana, ícono junto al reloj, avisos y token cifrado con DPAPI. |
+
+Compose Resources 1.13.0 puede bloquear el hilo principal si dibuja un texto sin cargar desde una corrutina `Unconfined` o `Main.immediate`; por eso las dos apps llaman a `cargarTextos()` al arrancar.
 
 ## Estado
 
@@ -17,28 +25,28 @@ Cliente nativo (Kotlin + Jetpack Compose) para Olimpo, el sistema de agentes con
 - Notificaciones de tarjetas nuevas, también con la app cerrada (servicio en primer plano + SSE). Desde la notificación se puede **Revisar** (abre el detalle) o **Rechazar**; no hay acción para aprobar.
 - Ante eventos desconocidos no falla: refresca el snapshot y sigue.
 
-### Etapa 2 (pendiente)
+### Chat
 
-Chat con varias conversaciones, respuestas en vivo, trabajo del agente plegable y tarjetas dentro del chat. La API de sesiones de Olimpo llega en M4; hasta entonces se desarrollará contra un servidor de prueba chico que respete los contratos de `docs/plan-implementacion.md` de Olimpo. Voz, fotos, archivos y lanzar agentes quedan para después.
+Conversación con el asistente, con sus pasos, cortar la respuesta, tarjetas pendientes a mano y aviso cuando contesta con la app cerrada. Faltan varias conversaciones, respuestas en vivo, voz, fotos, archivos y lanzar agentes.
+
+### Escritorio
+
+En una ventana ancha, el chat va a la izquierda y las tarjetas, permisos y acciones a la derecha. Enter manda, Shift+Enter baja de línea y Escape vuelve atrás. Al cerrarla queda junto al reloj. Sólo Windows por ahora.
 
 ## Seguridad y conexión
 
 - El token se guarda cifrado con AES-GCM y una clave del Android Keystore; nunca se escribe en claro en preferencias ni en logs. La app no tiene `allowBackup`.
 - La API administrativa de Olimpo escucha sólo en `127.0.0.1`. Para el teléfono se propone publicarla con Tailscale Serve y HTTPS, sin Funnel ni exponerla a internet, y sin tocar el puerto 9120 que usa Hermes:
   `tailscale serve --bg --https=443 http://127.0.0.1:8788` (no se ejecutó todavía; requiere OK de Santiago). Los contenedores de agentes no tienen ruta a la API administrativa.
-- Hoy Olimpo tiene un solo token de administrador (que también maneja secretos). Hasta que Olimpo agregue un token de app propio, revocable y sin acceso a secretos, esta app se prueba sólo contra el daemon de prueba local con su token de admin.
-
-### Pedido para Olimpo (otra sesión)
-
-1. Token de app móvil: alta/listado/revocación por API admin (`POST/GET/DELETE /v1/tokens_app`), mostrado una sola vez y guardado como hash; misma cabecera `Authorization: Bearer`. Alcance: lectura de `salud`, `estado`, `eventos`, `tarjetas`, `permisos`, `acciones`, `tools`; decisión de tarjetas (`POST /v1/tarjetas/{id}/decidir`); revocación de permisos (`POST /v1/permisos/{id}/revocar`). Denegar `secretos` y gestión de tokens; al revocar, cortar SSE abiertos.
-2. Filtro `?sesion_id=` en `GET /v1/tarjetas` (y opcional en `/v1/acciones`).
-3. Para Etapa 2: API de sesiones y eventos `sesion.*` (`GET /v1/sesiones`, `POST /v1/asistente/sesiones`, `GET/POST /v1/sesiones/{id}/mensajes`, `POST /v1/sesiones/{id}/abortar`), accesible con el token de app.
+- Cada equipo usa su propio token de app (`olimpo app crear <nombre>`), revocable y sin acceso a secretos.
+- En Windows el token se guarda en `%APPDATA%\Olimpo\token`, cifrado para ese usuario.
 
 ## Desarrollo
 
 Requiere JDK 25 y el SDK de Android (ver `local.properties`).
 
-- `./gradlew :olimpo:testDevDebugUnitTest` corre los tests JVM de la lógica pura (parser SSE, modelo, completitud de tarjetas, eventos, detalle con texto corto/largo, contenido que no carga y tarjeta desconocida — en los cuatro casos Aprobar queda habilitado y en los dos últimos aparece el aviso).
+- `./gradlew :comun:escritorioTest :escritorio:test` corre los tests de la lógica compartida y de lo propio de escritorio.
+- `escritorio/instalar.ps1` compila e instala la app de Windows para el usuario actual; `./gradlew :escritorio:run` la corre sin instalar. `OLIMPO_APP_DATOS` cambia la carpeta de ajustes, para probar aparte.
 - `./gradlew :olimpo:assembleDevDebug` compila la variante de desarrollo.
 - `./probar-inalambrico.sh [IP:PUERTO]` (o `.\probar-inalambrico.ps1`) compila, corre los tests e instala por ADB inalámbrico (o en el emulador conectado) el APK `ar.casa.olimpo.dev` **Olimpo dev**, que convive con la estable `ar.casa.olimpo` **Olimpo**.
 
@@ -59,7 +67,7 @@ Desde el emulador la dirección es `http://10.0.2.2:18788`; el token es el de `d
 
 - Tests unitarios JVM con `kotlinx.serialization` puro (`ModeloTest`).
 - En emulador Android 35 contra un clon real de Olimpo en M3 (`--tools-demo`): login, tarjetas en vivo por SSE, aprobación y rechazo con comentario, permiso revocado, acciones con `resultado_incierto` destacado, notificación con la app cerrada, rechazo desde la notificación (sin abrir la app; sin acción de aprobar), reconexión con daemon reiniciado y evento reproducido por `desde_seq`, tarjeta incompleta y tarjeta desconocida con aviso y Aprobar habilitado igual, falla al cargar el contenido de la acción con aviso y Aprobar habilitado, detalle de mail largo con lector completo, pago y pedido de permiso, token cifrado y ausente de preferencias en claro y de logcat.
-- **No probado todavía** contra un token de app de Olimpo (no existe) ni contra la API de sesiones (Etapa 2, no existe aún); el servidor de prueba de Etapa 2 se agrega cuando empecemos esa etapa.
+- Escritorio, contra Olimpo en contenedores con un modelo simulado: conectar, conversar, cortar, aprobar una tarjeta, aviso con la ventana cerrada, segunda apertura y consumo en reposo.
 
 ## Publicación (F-Droid)
 

@@ -1,0 +1,76 @@
+package ar.casa.olimpo
+
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.window.Notification
+import androidx.compose.ui.window.TrayState
+import ar.casa.olimpo.recursos.*
+import com.sun.jna.platform.win32.Crypt32Util
+import kotlinx.serialization.json.JsonObject
+import java.nio.file.Files
+import java.nio.file.Path
+import java.nio.file.StandardCopyOption.ATOMIC_MOVE
+import java.nio.file.StandardCopyOption.REPLACE_EXISTING
+import java.util.Properties
+import kotlin.io.path.*
+
+/** A dónde lleva tocar el último aviso. */
+sealed interface Destino {
+    data class Tarjeta(val id: String) : Destino
+    data object Chat : Destino
+}
+
+class PlataformaEscritorio(private val carpeta: Path) : Plataforma {
+    val bandeja = TrayState()
+    var ultimoAviso: Destino? = null
+    var enBandeja by mutableStateOf(false)
+        private set
+
+    private val archivo = carpeta / "ajustes.properties"
+    private val archivoToken = carpeta / "token"
+    private val valores = Properties().apply { if (archivo.exists()) archivo.reader().use(::load) }
+
+    override fun leer(clave: String): String? = valores.getProperty(clave)
+
+    override fun guardar(vararg valores: Pair<String, String?>) {
+        valores.forEach { (k, v) -> if (v == null) this.valores.remove(k) else this.valores.setProperty(k, v) }
+        val nuevo = carpeta / "ajustes.nuevo"
+        nuevo.writer().use { this.valores.store(it, null) }
+        Files.move(nuevo, archivo, ATOMIC_MOVE, REPLACE_EXISTING)
+    }
+
+    // Cifrado de Windows (DPAPI): sólo lo abre este usuario en este equipo. En otro sistema falla y no se guarda.
+    override fun leerToken(): String? =
+        if (archivoToken.exists()) Crypt32Util.cryptUnprotectData(archivoToken.readBytes()).decodeToString() else null
+
+    override fun guardarToken(token: String) = archivoToken.writeBytes(Crypt32Util.cryptProtectData(token.encodeToByteArray()))
+
+    override fun borrarToken() {
+        archivoToken.deleteIfExists()
+    }
+
+    override fun ajustarSegundoPlano() {
+        enBandeja = Nucleo.configurado && Nucleo.segundoPlano
+    }
+
+    override fun avisarTarjeta(card: JsonObject) {
+        val id = card.txt("id") ?: return
+        avisar(Destino.Tarjeta(id), tx(Res.string.notif_titulo), resumenTarjeta(card).ifBlank { card.txt("titulo").orEmpty() })
+    }
+
+    override fun avisarRespuesta(texto: String) = avisar(Destino.Chat, tx(Res.string.notif_respuesta), Markdown.plano(texto))
+
+    private fun avisar(destino: Destino, titulo: String, texto: String) {
+        ultimoAviso = destino
+        bandeja.sendNotification(Notification(titulo, texto.replace('\n', ' ').take(200)))
+    }
+
+    override fun cancelarTarjeta(id: String) {
+        if (ultimoAviso == Destino.Tarjeta(id)) ultimoAviso = null
+    }
+
+    override fun borrarAvisos() {
+        ultimoAviso = null
+    }
+}

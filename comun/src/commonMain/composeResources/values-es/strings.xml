@@ -1,9 +1,10 @@
 <resources>
     <string name="conectar_titulo">Conectate a Olimpo</string>
     <string name="direccion">Dirección</string>
-    <string name="direccion_ej">http://10.0.2.2:8788</string>
+    <string name="abrir">Abrir</string>
+    <string name="salir">Salir</string>
     <string name="token">Token de acceso</string>
-    <string name="token_no_queda">El token se guarda cifrado en este teléfono y nunca aparece en registros.</string>
+    <string name="token_no_queda">El token se guarda cifrado en este equipo y nunca aparece en registros.</string>
     <string name="conectar">Conectar</string>
     <string name="conectando">Conectando…</string>
     <string name="guardar">Guardar</string>
@@ -176,20 +177,20 @@
     <string name="origen_tipo_agente">De fábrica</string>
     <string name="campo_duracion">Duración</string>
     <plurals name="dura_desde_aprobacion_minutos">
-        <item quantity="one">Dura %d minuto desde que aprobás</item>
-        <item quantity="other">Dura %d minutos desde que aprobás</item>
+        <item quantity="one">Dura %1$d minuto desde que aprobás</item>
+        <item quantity="other">Dura %1$d minutos desde que aprobás</item>
     </plurals>
     <plurals name="dura_desde_aprobacion_horas">
-        <item quantity="one">Dura %d hora desde que aprobás</item>
-        <item quantity="other">Dura %d horas desde que aprobás</item>
+        <item quantity="one">Dura %1$d hora desde que aprobás</item>
+        <item quantity="other">Dura %1$d horas desde que aprobás</item>
     </plurals>
     <plurals name="dura_desde_aprobacion_dias">
-        <item quantity="one">Dura %d día desde que aprobás</item>
-        <item quantity="other">Dura %d días desde que aprobás</item>
+        <item quantity="one">Dura %1$d día desde que aprobás</item>
+        <item quantity="other">Dura %1$d días desde que aprobás</item>
     </plurals>
     <plurals name="dura_desde_aprobacion_segundos">
-        <item quantity="one">Dura %d segundo desde que aprobás</item>
-        <item quantity="other">Dura %d segundos desde que aprobás</item>
+        <item quantity="one">Dura %1$d segundo desde que aprobás</item>
+        <item quantity="other">Dura %1$d segundos desde que aprobás</item>
     </plurals>
 
     <!-- Chat -->
@@ -213,7 +214,7 @@
     <string name="paso_permisos_pedir">Pedir permiso</string>
     <string name="paso_permisos_ver">Ver permisos y hora</string>
     <plurals name="chat_tarjetas">
-        <item quantity="one">Falta tu decisión en %d tarjeta</item>
-        <item quantity="other">Falta tu decisión en %d tarjetas</item>
+        <item quantity="one">Falta tu decisión en %1$d tarjeta</item>
+        <item quantity="other">Falta tu decisión en %1$d tarjetas</item>
     </plurals>
 </resources>
