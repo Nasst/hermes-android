@@ -153,6 +153,7 @@ fun RaizOlimpo(tarjetaInicial: String?, alConsumirTarjeta: () -> Unit, abrirChat
     var ajustes by remember { mutableStateOf(false) }
     var secretos by remember { mutableStateOf(false) }
     var memoria by remember { mutableStateOf(false) }
+    var agenda by remember { mutableStateOf(false) }
     var charlas by remember { mutableStateOf(false) }
     var pestana by remember { mutableIntStateOf(0) }
     var borrador by rememberSaveable { mutableStateOf("") }
@@ -170,14 +171,15 @@ fun RaizOlimpo(tarjetaInicial: String?, alConsumirTarjeta: () -> Unit, abrirChat
             ajustes = false
             secretos = false
             memoria = false
+            agenda = false
             charlas = false
             pestana = 0
             Nucleo.abrirCharlaAvisada()
             alAbrirChat()
         }
     }
-    AlVolver(configurado && (detalle != null || ajustes || secretos || memoria || charlas)) {
-        if (secretos) secretos = false else if (memoria) memoria = false else if (ajustes) ajustes = false
+    AlVolver(configurado && (detalle != null || ajustes || secretos || memoria || agenda || charlas)) {
+        if (secretos) secretos = false else if (memoria) memoria = false else if (agenda) agenda = false else if (ajustes) ajustes = false
         else if (detalle != null) detalle = null else charlas = false
     }
 
@@ -188,8 +190,15 @@ fun RaizOlimpo(tarjetaInicial: String?, alConsumirTarjeta: () -> Unit, abrirChat
             Angosta { PantallaSecretos(alVolver = { secretos = false }) }
         } else if (memoria) {
             Angosta { PantallaMemoria(alVolver = { memoria = false }) }
+        } else if (agenda) {
+            Angosta { PantallaAgenda(alVolver = { agenda = false }) }
         } else if (ajustes) {
-            Angosta { PantallaAjustes(alVolver = { ajustes = false }, alAbrirSecretos = { secretos = true }, alAbrirMemoria = { memoria = true }) }
+            Angosta {
+                PantallaAjustes(
+                    alVolver = { ajustes = false }, alAbrirSecretos = { secretos = true },
+                    alAbrirMemoria = { memoria = true }, alAbrirAgenda = { agenda = true },
+                )
+            }
         } else {
             val chat = @Composable { conBarra: Boolean ->
                 if (charlas && conBarra) ListaCharlas(alVolver = { charlas = false })
@@ -352,7 +361,7 @@ fun Campo(
 }
 
 @Composable
-private fun FilaSwitch(titulo: String, valor: Boolean, alCambiar: (Boolean) -> Unit) {
+fun FilaSwitch(titulo: String, valor: Boolean, alCambiar: (Boolean) -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         Txt(titulo, Modifier.weight(1f), tam = 15.0)
         Switch(
@@ -405,7 +414,7 @@ private fun PantallaEntrada() {
 }
 
 @Composable
-private fun PantallaAjustes(alVolver: () -> Unit, alAbrirSecretos: () -> Unit, alAbrirMemoria: () -> Unit) {
+private fun PantallaAjustes(alVolver: () -> Unit, alAbrirSecretos: () -> Unit, alAbrirMemoria: () -> Unit, alAbrirAgenda: () -> Unit) {
     var direccion by remember { mutableStateOf(Nucleo.servidor) }
     var token by remember { mutableStateOf("") }
     var avisos by remember { mutableStateOf(Nucleo.segundoPlano) }
@@ -451,6 +460,7 @@ private fun PantallaAjustes(alVolver: () -> Unit, alAbrirSecretos: () -> Unit, a
                 }
             }
             BotonGrande(stringResource(Res.string.memoria), Modifier.fillMaxWidth(), principal = false, icono = Ic.nota, toque = alAbrirMemoria)
+            BotonGrande(stringResource(Res.string.agenda), Modifier.fillMaxWidth(), principal = false, icono = Ic.reloj, toque = alAbrirAgenda)
             BotonGrande(stringResource(Res.string.secretos), Modifier.fillMaxWidth(), principal = false, icono = Ic.candado, toque = alAbrirSecretos)
             FilaVersion()
             BotonGrande(stringResource(Res.string.cerrar_sesion), Modifier.fillMaxWidth(), principal = false, activo = !cargando) {

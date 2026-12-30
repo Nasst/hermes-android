@@ -182,6 +182,15 @@ class ModeloTest {
         assertFalse(estadoDesdeSnapshot(json("""{"ultimo_seq":1,"api":7}""")).servidorViejo)
     }
 
+    @Test fun agendaDelEstado() {
+        val e = estadoDesdeSnapshot(json("""{"ultimo_seq":1,"agenda":{"disponible":true,"calendario":false,"tareas":true,"clave":false}}"""))
+        assertEquals(EstadoAgenda(disponible = true, tareas = true), e.agenda)
+        // Un Olimpo sin agenda no la muestra prendida.
+        assertEquals(EstadoAgenda(), estadoDesdeSnapshot(json("""{"ultimo_seq":1}""")).agenda)
+        val nuevo = aplicarEvento(e, EventoSse(2, "agenda.cambio", json("{}"), ""))
+        assertTrue(nuevo.necesitaRefresco && nuevo.eventosDesconocidos.isEmpty())
+    }
+
     @Test fun secretosDelEstadoYAvisoDeOtroEquipo() {
         val e = estadoDesdeSnapshot(json("""{"ultimo_seq":9,"app_id":"app_pc","secretos":{"puede":true,"faltan":["modelo_api_key"],
             "ultimo_cambio":{"seq":7,"tipo":"secreto.borrado","nombre":"modelo_api_key","app_id":"app_cel","por":"celular"}}}"""))

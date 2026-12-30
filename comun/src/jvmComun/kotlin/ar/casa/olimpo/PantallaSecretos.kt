@@ -22,14 +22,18 @@ import org.jetbrains.compose.resources.stringResource
 fun nombreSecreto(nombre: String): String = when (nombre) {
     "modelo_api_key" -> stringResource(Res.string.secreto_modelo)
     MAIL_DIRECCION -> stringResource(Res.string.secreto_mail_direccion)
-    "mail_clave" -> stringResource(Res.string.secreto_mail_clave)
+    MAIL_CLAVE -> stringResource(Res.string.secreto_mail_clave)
     AGENDA_CLAVE -> stringResource(Res.string.secreto_agenda_clave)
     else -> nombre
 }
 
 /** No es secreta: se ve mientras se escribe. */
 private const val MAIL_DIRECCION = "mail_direccion"
+private const val MAIL_CLAVE = "mail_clave"
 private const val AGENDA_CLAVE = "agenda_clave"
+
+/** Van en una sola tarjeta: una sin la otra no sirve. */
+private val MAIL = listOf(MAIL_DIRECCION, MAIL_CLAVE)
 
 /** Cargar, reemplazar y borrar. Un valor guardado no se puede volver a ver: Olimpo no lo devuelve. */
 @Composable
@@ -54,6 +58,11 @@ fun PantallaSecretos(alVolver: () -> Unit) {
     AlVolver(editando != null) { editando = null }
 
     val nombre = editando
+    val cargados = lista.orEmpty().mapNotNull { it.txt("nombre") }
+    if (nombre in MAIL) {
+        FormularioMail(cargados, { editando = null }) { editando = null; vuelta++ }
+        return
+    }
     if (nombre != null) {
         FormularioSecreto(nombre, lista?.firstOrNull { it.txt("nombre") == nombre }, { editando = null }) { editando = null; vuelta++ }
         return
@@ -72,11 +81,19 @@ fun PantallaSecretos(alVolver: () -> Unit) {
             Txt(stringResource(Res.string.secretos_ayuda), tam = 14.0, color = col.mut)
             error?.let { Txt(it, tam = 14.5, color = col.danger) }
             secretos.faltan.forEach { FilaSecreto(it, null, falta = true) { editando = it } }
-            (secretos.opcionales - secretos.faltan.toSet()).forEach {
-                val para = if (it == AGENDA_CLAVE) Res.string.secreto_agenda_clave_para else Res.string.secreto_mail_para
-                FilaSecreto(it, stringResource(para), falta = false) { editando = it }
+            val hayMail = MAIL.filter { it in cargados }
+            if (hayMail.isNotEmpty() || MAIL.any { it in secretos.opcionales }) {
+                val detalle = when (hayMail.size) {
+                    0 -> stringResource(Res.string.secreto_mail_para)
+                    1 -> stringResource(Res.string.secreto_mail_incompleto, nombreSecreto((MAIL - hayMail.toSet()).first()))
+                    else -> stringResource(Res.string.secreto_actualizado, textoFecha(lista.orEmpty().filter { it.txt("nombre") in MAIL }.maxOfOrNull { it.txt("actualizado_en").orEmpty() }))
+                }
+                FilaSecreto(MAIL_DIRECCION, detalle, falta = hayMail.size == 1, titulo = stringResource(Res.string.secreto_mail)) { editando = MAIL_DIRECCION }
             }
-            lista?.forEach { s ->
+            (secretos.opcionales - secretos.faltan.toSet() - MAIL.toSet()).forEach {
+                FilaSecreto(it, if (it == AGENDA_CLAVE) stringResource(Res.string.secreto_agenda_clave_para) else null, falta = false) { editando = it }
+            }
+            lista?.filter { it.txt("nombre") !in MAIL }?.forEach { s ->
                 val n = s.txt("nombre") ?: return@forEach
                 val cuando = stringResource(Res.string.secreto_actualizado, textoFecha(s.txt("actualizado_en")))
                 FilaSecreto(n, listOfNotNull(s.txt("descripcion")?.ifBlank { null }, cuando).joinToString(" · "), falta = false) { editando = n }
@@ -94,11 +111,11 @@ private fun Encabezado(titulo: String, alVolver: () -> Unit) =
     }
 
 @Composable
-private fun FilaSecreto(nombre: String, detalle: String?, falta: Boolean, toque: () -> Unit) = Box(Modifier.clickable(onClick = toque)) {
+private fun FilaSecreto(nombre: String, detalle: String?, falta: Boolean, titulo: String = nombreSecreto(nombre), toque: () -> Unit) = Box(Modifier.clickable(onClick = toque)) {
     Caja(borde = if (falta) col.acc else col.line) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                Txt(nombreSecreto(nombre), tam = 16.0, peso = 600)
+                Txt(titulo, tam = 16.0, peso = 600)
                 detalle?.let { Txt(it, tam = 13.0, color = col.mut) }
             }
             if (falta) Chip(stringResource(Res.string.secreto_falta), color = col.acc)
@@ -106,6 +123,68 @@ private fun FilaSecreto(nombre: String, detalle: String?, falta: Boolean, toque:
         }
     }
 }
+
+/** La casilla y su clave, juntas. Lo que ya está cargado se puede dejar vacío para no cambiarlo. */
+@Composable
+private fun FormularioMail(cargados: List<String>, alCancelar: () -> Unit, alTerminar: () -> Unit) {
+    val alcance = rememberCoroutineScope()
+    var direccion by remember { mutableStateOf("") }
+    var clave by remember { mutableStateOf("") }
+    var trabajando by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf<String?>(null) }
+    var confirmarBorrar by remember { mutableStateOf(false) }
+    val hay = MAIL.filter { it in cargados }
+
+    fun hacer(accion: suspend () -> Boolean) {
+        trabajando = true
+        error = null
+        alcance.launch {
+            try {
+                if (accion()) alTerminar()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Throwable) {
+                error = Nucleo.mensajeError(e)
+            } finally {
+                trabajando = false
+            }
+        }
+    }
+
+    Column(Modifier.fillMaxSize()) {
+        Encabezado(stringResource(Res.string.secreto_mail), alCancelar)
+        Column(
+            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            Campo(direccion, { direccion = it }, nombreSecreto(MAIL_DIRECCION), tipo = KeyboardType.Email)
+            Campo(clave, { clave = it }, nombreSecreto(MAIL_CLAVE), clave = true, tipo = KeyboardType.Password)
+            Txt(stringResource(Res.string.secreto_mail_clave_ayuda), tam = 14.0, color = col.mut)
+            if (hay.isNotEmpty()) Txt(stringResource(Res.string.secreto_mail_vacio), tam = 14.0, color = col.mut)
+            Txt(stringResource(Res.string.secreto_no_se_ve), tam = 13.0, color = col.mut)
+            error?.let { Txt(it, tam = 14.5, color = col.danger) }
+            val nuevos = mapOf(MAIL_DIRECCION to direccion.trim(), MAIL_CLAVE to clave.trim()).filterValues { it.isNotEmpty() }
+            BotonGrande(
+                stringResource(if (trabajando) Res.string.enviando else Res.string.guardar), Modifier.fillMaxWidth(),
+                activo = !trabajando && nuevos.isNotEmpty() && MAIL.all { it in nuevos || it in hay },
+            ) { hacer { Nucleo.guardarSecretos(nuevos) } }
+            if (hay.isNotEmpty()) {
+                BotonGrande(stringResource(Res.string.secreto_borrar), Modifier.fillMaxWidth(), principal = false, activo = !trabajando) { confirmarBorrar = true }
+            }
+        }
+    }
+    if (confirmarBorrar) DialogoBorrar({ confirmarBorrar = false }) { confirmarBorrar = false; hacer { Nucleo.borrarSecretos(hay) } }
+}
+
+@Composable
+private fun DialogoBorrar(alCancelar: () -> Unit, alBorrar: () -> Unit) = AlertDialog(
+    onDismissRequest = alCancelar,
+    title = { Txt(stringResource(Res.string.secreto_borrar_titulo), tam = 19.0, peso = 700) },
+    text = { Txt(stringResource(Res.string.secreto_borrar_aviso), tam = 14.5, color = col.mut) },
+    confirmButton = { TextButton(onClick = alBorrar) { Txt(stringResource(Res.string.secreto_borrar), color = col.danger, peso = 600) } },
+    dismissButton = { TextButton(onClick = alCancelar) { Txt(stringResource(Res.string.cancelar)) } },
+    containerColor = col.sheet,
+)
 
 @Composable
 private fun FormularioSecreto(inicial: String, existente: JsonObject?, alCancelar: () -> Unit, alTerminar: () -> Unit) {
@@ -144,10 +223,8 @@ private fun FormularioSecreto(inicial: String, existente: JsonObject?, alCancela
             Campo(
                 valor, { valor = it },
                 stringResource(if (existente != null) Res.string.secreto_valor_nuevo else Res.string.secreto_valor),
-                clave = nombre != MAIL_DIRECCION, tipo = if (nombre == MAIL_DIRECCION) KeyboardType.Email else KeyboardType.Password,
-                lineas = if (nombre == MAIL_DIRECCION) 1 else 2,
+                clave = true, tipo = KeyboardType.Password, lineas = 2,
             )
-            if (nombre == "mail_clave") Txt(stringResource(Res.string.secreto_mail_clave_ayuda), tam = 14.0, color = col.mut)
             if (nombre == AGENDA_CLAVE) Txt(stringResource(Res.string.secreto_agenda_clave_ayuda), tam = 14.0, color = col.mut)
             Campo(descripcion, { descripcion = it }, stringResource(Res.string.secreto_descripcion))
             Txt(stringResource(Res.string.secreto_no_se_ve), tam = 13.0, color = col.mut)
@@ -164,16 +241,5 @@ private fun FormularioSecreto(inicial: String, existente: JsonObject?, alCancela
             }
         }
     }
-    if (confirmarBorrar) AlertDialog(
-        onDismissRequest = { confirmarBorrar = false },
-        title = { Txt(stringResource(Res.string.secreto_borrar_titulo), tam = 19.0, peso = 700) },
-        text = { Txt(stringResource(Res.string.secreto_borrar_aviso), tam = 14.5, color = col.mut) },
-        confirmButton = {
-            TextButton(onClick = { confirmarBorrar = false; hacer { Nucleo.borrarSecreto(inicial) } }) {
-                Txt(stringResource(Res.string.secreto_borrar), color = col.danger, peso = 600)
-            }
-        },
-        dismissButton = { TextButton(onClick = { confirmarBorrar = false }) { Txt(stringResource(Res.string.cancelar)) } },
-        containerColor = col.sheet,
-    )
+    if (confirmarBorrar) DialogoBorrar({ confirmarBorrar = false }) { confirmarBorrar = false; hacer { Nucleo.borrarSecreto(inicial) } }
 }
