@@ -20,11 +20,15 @@ interface Plataforma {
     fun guardarToken(token: String)
     fun borrarToken()
 
+    /** Huella, cara o PIN antes de tocar un secreto. Falso si la persona canceló. */
+    suspend fun confirmarIdentidad(): Boolean
+
     /** Cambió si hay que seguir conectado con la app cerrada. */
     fun ajustarSegundoPlano()
 
     fun avisarTarjeta(card: JsonObject)
     fun avisarRespuesta(texto: String)
+    fun avisarSecreto(texto: String)
     fun cancelarTarjeta(id: String)
     fun borrarAvisos()
 }

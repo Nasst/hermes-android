@@ -174,6 +174,23 @@ class ModeloTest {
         assertTrue(estado.permisosVigentes.isEmpty())
     }
 
+    @Test fun secretosDelEstadoYAvisoDeOtroEquipo() {
+        val e = estadoDesdeSnapshot(json("""{"ultimo_seq":9,"app_id":"app_pc","secretos":{"puede":true,"faltan":["modelo_api_key"],
+            "ultimo_cambio":{"seq":7,"tipo":"secreto.borrado","nombre":"modelo_api_key","app_id":"app_cel","por":"celular"}}}"""))
+        assertTrue(e.secretos.puede)
+        assertEquals(listOf("modelo_api_key"), e.secretos.faltan)
+        assertEquals(CambioSecreto(7, "modelo_api_key", true, "app_cel", "celular"), cambioAjenoSinVer(e, 3))
+        assertNull(cambioAjenoSinVer(e, null)) // recién conectado
+        assertNull(cambioAjenoSinVer(e, 7)) // ya avisado
+        assertNull(cambioAjenoSinVer(e.copy(appId = "app_cel"), 3)) // lo hizo este equipo
+        // Un Olimpo anterior no manda nada de esto.
+        assertEquals(EstadoSecretos(), estadoDesdeSnapshot(json("""{"ultimo_seq":1}""")).secretos)
+
+        val ev = aplicarEvento(e, EventoSse(10, "secreto.guardado", json("""{"nombre":"x","app_id":null,"por":null}"""), ""))
+        assertTrue(ev.necesitaRefresco)
+        assertTrue(ev.eventosDesconocidos.isEmpty())
+    }
+
     @Test fun eventosNuevosODeAccionNoFallanYRefrescan() {
         val estado = EstadoDatos(ultimoSeq = 1)
         val porAccion = aplicarEvento(estado, EventoSse(2, "accion.hecha", json("""{"accion_id":"acc_1","estado":"hecha"}"""), ""))

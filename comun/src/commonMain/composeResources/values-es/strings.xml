@@ -217,4 +217,30 @@
         <item quantity="one">Falta tu decisión en %1$d tarjeta</item>
         <item quantity="other">Falta tu decisión en %1$d tarjetas</item>
     </plurals>
+    <string name="secretos">Secretos</string>
+    <string name="secretos_ayuda">Las claves que usa Olimpo. Se pueden cargar, reemplazar y borrar, pero nunca volver a ver.</string>
+    <string name="secretos_sin_permiso">Este equipo no tiene permiso para cargar secretos.</string>
+    <string name="secretos_como_habilitar">Para habilitarlo, creá un token nuevo con «olimpo app crear NOMBRE --secretos» y ponelo en Ajustes.</string>
+    <string name="secreto_modelo">Clave del modelo</string>
+    <string name="secreto_falta">Falta cargar</string>
+    <string name="secreto_actualizado">Actualizado: %1$s</string>
+    <string name="secreto_agregar">Agregar secreto</string>
+    <string name="secreto_nombre">Nombre</string>
+    <string name="secreto_nombre_malo">Usá sólo letras sin acento, números, punto, guion y guion bajo (hasta 64).</string>
+    <string name="secreto_valor">Valor</string>
+    <string name="secreto_valor_nuevo">Valor nuevo</string>
+    <string name="secreto_descripcion">Descripción (opcional)</string>
+    <string name="secreto_no_se_ve">El valor va directo a Olimpo. No queda guardado en este equipo y no se puede volver a leer.</string>
+    <string name="secreto_borrar">Borrar</string>
+    <string name="secreto_borrar_titulo">¿Borrar este secreto?</string>
+    <string name="secreto_borrar_aviso">Lo que lo use va a dejar de funcionar. Para recuperarlo hay que cargarlo de nuevo.</string>
+    <string name="secreto_confirmar">Confirmá que sos vos para cambiar secretos</string>
+    <string name="secreto_sin_confirmar">No se pudo confirmar que sos vos: %1$s</string>
+    <string name="secreto_por_terminal">la terminal</string>
+    <string name="chat_falta_secreto">Falta cargar: %1$s</string>
+    <string name="canal_seguridad">Seguridad</string>
+    <string name="notif_secreto">Cambió un secreto de Olimpo</string>
+    <string name="notif_secreto_guardado">Se cargó «%1$s» desde %2$s</string>
+    <string name="notif_secreto_borrado">Se borró «%1$s» desde %2$s</string>
+    <string name="secreto_sin_bloqueo">Para cambiar secretos desde este teléfono, ponele antes un PIN, patrón o huella.</string>
 </resources>

@@ -67,7 +67,7 @@ fun main() {
                 when (val destino = plataforma.ultimoAviso) {
                     is Destino.Tarjeta -> tarjeta = destino.id
                     Destino.Chat -> abrirChat = true
-                    null -> {}
+                    Destino.App, null -> {}
                 }
                 plataforma.ultimoAviso = null
                 mostrar()

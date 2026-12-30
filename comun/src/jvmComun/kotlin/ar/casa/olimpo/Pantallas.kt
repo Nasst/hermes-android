@@ -151,6 +151,7 @@ fun RaizOlimpo(tarjetaInicial: String?, alConsumirTarjeta: () -> Unit, abrirChat
     val configurado = Nucleo.configurado
     var detalle by remember { mutableStateOf<String?>(null) }
     var ajustes by remember { mutableStateOf(false) }
+    var secretos by remember { mutableStateOf(false) }
     var pestana by remember { mutableIntStateOf(0) }
     var borrador by rememberSaveable { mutableStateOf("") }
     val conTeclado = WindowInsets.ime.getBottom(LocalDensity.current) > 0
@@ -165,21 +166,24 @@ fun RaizOlimpo(tarjetaInicial: String?, alConsumirTarjeta: () -> Unit, abrirChat
         if (abrirChat) {
             detalle = null
             ajustes = false
+            secretos = false
             pestana = 0
             alAbrirChat()
         }
     }
-    AlVolver(configurado && (detalle != null || ajustes)) {
-        if (ajustes) ajustes = false else detalle = null
+    AlVolver(configurado && (detalle != null || ajustes || secretos)) {
+        if (secretos) secretos = false else if (ajustes) ajustes = false else detalle = null
     }
 
     Box(Modifier.fillMaxSize().background(col.bg).systemBarsPadding().imePadding()) {
         if (!configurado) {
             Angosta { PantallaEntrada() }
+        } else if (secretos) {
+            Angosta { PantallaSecretos(alVolver = { secretos = false }) }
         } else if (ajustes) {
-            Angosta { PantallaAjustes(alVolver = { ajustes = false }) }
+            Angosta { PantallaAjustes(alVolver = { ajustes = false }, alAbrirSecretos = { secretos = true }) }
         } else {
-            val chat = @Composable { PantallaChat(borrador, { borrador = it }, alAbrirTarjeta = { detalle = it }) }
+            val chat = @Composable { PantallaChat(borrador, { borrador = it }, alAbrirTarjeta = { detalle = it }, alAbrirSecretos = { secretos = true }) }
             BoxWithConstraints {
                 if (maxWidth >= 840.dp) Row(Modifier.fillMaxSize()) {
                     Column(Modifier.weight(1.3f)) {
@@ -287,7 +291,7 @@ private fun BarraInferior(pestana: Int, conChat: Boolean, alElegir: (Int) -> Uni
 }
 
 @Composable
-private fun Campo(
+fun Campo(
     valor: String,
     alCambiar: (String) -> Unit,
     etiqueta: String,
@@ -376,7 +380,7 @@ private fun PantallaEntrada() {
 }
 
 @Composable
-private fun PantallaAjustes(alVolver: () -> Unit) {
+private fun PantallaAjustes(alVolver: () -> Unit, alAbrirSecretos: () -> Unit) {
     var direccion by remember { mutableStateOf(Nucleo.servidor) }
     var token by remember { mutableStateOf("") }
     var avisos by remember { mutableStateOf(Nucleo.segundoPlano) }
@@ -421,6 +425,7 @@ private fun PantallaAjustes(alVolver: () -> Unit) {
                     }
                 }
             }
+            BotonGrande(stringResource(Res.string.secretos), Modifier.fillMaxWidth(), principal = false, icono = Ic.candado, toque = alAbrirSecretos)
             BotonGrande(stringResource(Res.string.cerrar_sesion), Modifier.fillMaxWidth(), principal = false, activo = !cargando) {
                 confirmarSalir = true
             }
@@ -517,7 +522,7 @@ private fun BloqueJson(texto: String) {
 }
 
 @Composable
-private fun textoFecha(iso: String?): String {
+fun textoFecha(iso: String?): String {
     if (esSinVencimiento(iso)) return stringResource(Res.string.sin_vencimiento)
     val f = fechaAmigable(iso) ?: return iso ?: "—"
     val dia = when (f.dia) {

@@ -19,6 +19,7 @@ import kotlin.io.path.*
 sealed interface Destino {
     data class Tarjeta(val id: String) : Destino
     data object Chat : Destino
+    data object App : Destino
 }
 
 class PlataformaEscritorio(private val carpeta: Path) : Plataforma {
@@ -60,6 +61,11 @@ class PlataformaEscritorio(private val carpeta: Path) : Plataforma {
     }
 
     override fun avisarRespuesta(texto: String) = avisar(Destino.Chat, tx(Res.string.notif_respuesta), Markdown.plano(texto))
+
+    override fun avisarSecreto(texto: String) = avisar(Destino.App, tx(Res.string.notif_secreto), texto)
+
+    // Windows ya pidió la clave al entrar; acá no se vuelve a pedir.
+    override suspend fun confirmarIdentidad() = true
 
     private fun avisar(destino: Destino, titulo: String, texto: String) {
         ultimoAviso = destino

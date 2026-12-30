@@ -126,14 +126,14 @@ object Nucleo {
         chat = null
         sinAsistente = false
         notificadas.clear()
-        plataforma.guardar("notificadas" to null, "chat_visto" to null)
+        plataforma.guardar("notificadas" to null, "chat_visto" to null, "secretos_visto" to null)
         plataforma.borrarAvisos()
     }
 
     fun cerrarSesion() {
         detenerConexion()
         plataforma.borrarToken()
-        plataforma.guardar("servidor" to null, "notificadas" to null, "chat_visto" to null)
+        plataforma.guardar("servidor" to null, "notificadas" to null, "chat_visto" to null, "secretos_visto" to null)
         servidor = ""
         tieneToken = false
         datos = EstadoDatos()
@@ -236,6 +236,7 @@ object Nucleo {
     private fun aplicarSnapshot(nuevo: EstadoDatos) {
         datos = nuevo.copy(necesitaRefresco = false)
         sinAsistente = nuevo.asistente == null
+        avisarSecretoAjeno(nuevo)
         refrescarChat()
         ultimaActualizacion = System.currentTimeMillis()
         val pendientes = nuevo.pendientes.filter { it.txt("id") != null }
@@ -247,6 +248,16 @@ object Nucleo {
             plataforma.cancelarTarjeta(id)
         }
         guardarNotificadas()
+    }
+
+    private fun avisarSecretoAjeno(nuevo: EstadoDatos) {
+        val visto = plataforma.leer("secretos_visto")?.toLongOrNull()
+        cambioAjenoSinVer(nuevo, visto)?.let {
+            val quien = it.por ?: tx(Res.string.secreto_por_terminal)
+            plataforma.avisarSecreto(tx(if (it.borrado) Res.string.notif_secreto_borrado else Res.string.notif_secreto_guardado, it.nombre, quien))
+        }
+        val ultimo = nuevo.secretos.cambio?.seq ?: 0L
+        if (ultimo != visto) plataforma.guardar("secretos_visto" to ultimo.toString())
     }
 
     private fun notificarSiNueva(card: JsonObject) {
@@ -392,6 +403,21 @@ object Nucleo {
         val permiso = r.revocarPermiso(id, motivo)
         datos = datos.copy(permisos = datos.permisos + (id to permiso))
         return permiso
+    }
+
+    suspend fun listarSecretos(): List<JsonObject> = (red ?: throw RedCaida("sin conexión")).secretos()
+
+    /** Falso si la persona canceló la confirmación. */
+    suspend fun guardarSecreto(nombre: String, valor: String, descripcion: String): Boolean {
+        if (!plataforma.confirmarIdentidad()) return false
+        (red ?: throw RedCaida("sin conexión")).guardarSecreto(nombre, valor, descripcion)
+        return true
+    }
+
+    suspend fun borrarSecreto(nombre: String): Boolean {
+        if (!plataforma.confirmarIdentidad()) return false
+        (red ?: throw RedCaida("sin conexión")).borrarSecreto(nombre)
+        return true
     }
 
     suspend fun rechazarDesdeAviso(id: String): Boolean = try {

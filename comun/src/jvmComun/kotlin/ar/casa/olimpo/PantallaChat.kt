@@ -31,7 +31,7 @@ import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
 
 @Composable
-fun PantallaChat(borrador: String, alEscribir: (String) -> Unit, alAbrirTarjeta: (String) -> Unit) {
+fun PantallaChat(borrador: String, alEscribir: (String) -> Unit, alAbrirTarjeta: (String) -> Unit, alAbrirSecretos: () -> Unit) {
     val chat = Nucleo.chat
     val alcance = rememberCoroutineScope()
     var enviando by remember { mutableStateOf(false) }
@@ -60,15 +60,10 @@ fun PantallaChat(borrador: String, alEscribir: (String) -> Unit, alAbrirTarjeta:
         Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             val esperando = Nucleo.datos.pendientes.filter { it.txt("entorno_id") == chat?.entornoId }
             esperando.firstOrNull()?.txt("id")?.let { id ->
-                Row(
-                    Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(col.sheet).border(1.dp, col.acc, RoundedCornerShape(14.dp))
-                        .clickable { alAbrirTarjeta(id) }.padding(horizontal = 14.dp, vertical = 12.dp),
-                    Arrangement.spacedBy(10.dp), Alignment.CenterVertically,
-                ) {
-                    Icono(Ic.escudo, 20.dp, col.acc)
-                    Txt(pluralStringResource(Res.plurals.chat_tarjetas, esperando.size, esperando.size), Modifier.weight(1f), tam = 15.0, peso = 600)
-                    Icono(Ic.chevron, 18.dp, col.mut)
-                }
+                Pendiente(Ic.escudo, pluralStringResource(Res.plurals.chat_tarjetas, esperando.size, esperando.size)) { alAbrirTarjeta(id) }
+            }
+            Nucleo.datos.secretos.faltan.firstOrNull()?.let {
+                Pendiente(Ic.candado, stringResource(Res.string.chat_falta_secreto, nombreSecreto(it)), alAbrirSecretos)
             }
             if (chat?.respondiendo == true) {
                 Row(Modifier.fillMaxWidth().padding(start = 6.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -146,6 +141,18 @@ fun PantallaChat(borrador: String, alEscribir: (String) -> Unit, alAbrirTarjeta:
             }
         }
     }
+}
+
+/** Algo que te espera a vos, arriba de donde se escribe. */
+@Composable
+private fun Pendiente(icono: String, texto: String, toque: () -> Unit) = Row(
+    Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(col.sheet).border(1.dp, col.acc, RoundedCornerShape(14.dp))
+        .clickable(onClick = toque).padding(horizontal = 14.dp, vertical = 12.dp),
+    Arrangement.spacedBy(10.dp), Alignment.CenterVertically,
+) {
+    Icono(icono, 20.dp, col.acc)
+    Txt(texto, Modifier.weight(1f), tam = 15.0, peso = 600)
+    Icono(Ic.chevron, 18.dp, col.mut)
 }
 
 @Composable

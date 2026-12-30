@@ -131,6 +131,9 @@ data class EstadoDatos(
     val necesitaRefresco: Boolean = false,
     val eventosDesconocidos: Set<String> = emptySet(),
     val asistente: String? = null,
+    /** Id del token con el que este equipo se conecta. */
+    val appId: String? = null,
+    val secretos: EstadoSecretos = EstadoSecretos(),
 ) {
     val pendientes: List<JsonObject>
         get() = tarjetas.values.filter { it.txt("estado") == "pendiente" }
@@ -147,12 +150,33 @@ data class EstadoDatos(
         )
 }
 
+data class CambioSecreto(val seq: Long, val nombre: String, val borrado: Boolean, val appId: String?, val por: String?)
+
+/** Qué puede hacer este equipo con los secretos y cuáles necesita Olimpo y no tiene. Nunca hay valores. */
+data class EstadoSecretos(val puede: Boolean = false, val faltan: List<String> = emptyList(), val cambio: CambioSecreto? = null)
+
+private fun estadoSecretos(json: JsonObject?): EstadoSecretos {
+    val c = json?.obj("ultimo_cambio")
+    val seq = c?.get("seq")?.jsonPrimitive?.longOrNull
+    val nombre = c?.txt("nombre")
+    return EstadoSecretos(
+        puede = json?.txt("puede") == "true",
+        faltan = (json?.get("faltan") as? JsonArray).orEmpty().mapNotNull { (it as? JsonPrimitive)?.contentOrNull },
+        cambio = if (seq != null && nombre != null) CambioSecreto(seq, nombre, c.txt("tipo") == "secreto.borrado", c.txt("app_id"), c.txt("por")) else null,
+    )
+}
+
+/** El último cambio, si lo hizo otro equipo y acá todavía no se vio. La primera vez no se avisa. */
+fun cambioAjenoSinVer(estado: EstadoDatos, visto: Long?): CambioSecreto? =
+    estado.secretos.cambio?.takeIf { visto != null && it.seq != visto && it.appId != estado.appId }
+
 fun estadoDesdeSnapshot(json: JsonObject): EstadoDatos {
     val tarjetas = json.lista("tarjetas").mapNotNull { c -> c.txt("id")?.let { it to c } }.toMap()
     val permisos = json.lista("permisos").mapNotNull { p -> p.txt("id")?.let { it to p } }.toMap()
     val acciones = json.lista("acciones").mapNotNull { a -> a.txt("id")?.let { it to a } }.toMap()
     val seq = json["ultimo_seq"]?.jsonPrimitive?.longOrNull ?: 0L
-    return EstadoDatos(tarjetas, permisos, acciones, seq, asistente = sesionAsistente(json)?.txt("id"))
+    return EstadoDatos(tarjetas, permisos, acciones, seq, asistente = sesionAsistente(json)?.txt("id"),
+        appId = json.txt("app_id"), secretos = estadoSecretos(json.obj("secretos")))
 }
 
 fun aplicarEvento(estado: EstadoDatos, ev: EventoSse): EstadoDatos {
@@ -177,8 +201,8 @@ fun aplicarEvento(estado: EstadoDatos, ev: EventoSse): EstadoDatos {
         // El chat se actualiza aparte y no cambia nada de este estado.
         "sesion.entry", "sesion.mensaje", "sesion.estado", "sesion.abortar", "modelo.uso" -> base
         else -> {
-            // accion.*, mensaje.encolado o eventos nuevos: refrescamos el snapshot sin fallar.
-            val conocidosSinMerge = ev.evento.startsWith("accion.") || ev.evento.startsWith("sesion.") || ev.evento == "mensaje.encolado"
+            // accion.*, secreto.*, mensaje.encolado o eventos nuevos: refrescamos el snapshot sin fallar.
+            val conocidosSinMerge = ev.evento.startsWith("accion.") || ev.evento.startsWith("sesion.") || ev.evento.startsWith("secreto.") || ev.evento == "mensaje.encolado"
             val desconocidos = if (conocidosSinMerge) base.eventosDesconocidos
             else (base.eventosDesconocidos + ev.evento).let { if (it.size > 60) it.toList().takeLast(60).toSet() else it }
             base.copy(necesitaRefresco = true, eventosDesconocidos = desconocidos)

@@ -17,6 +17,7 @@ object AvisosOlimpo {
     const val CANAL_TARJETAS = "tarjetas"
     const val CANAL_RESPUESTAS = "respuestas"
     const val ID_RESPUESTA = 8
+    const val CANAL_SEGURIDAD = "seguridad"
     const val CANAL_CONEXION = "conexion"
     const val ACCION_RECHAZAR = "ar.casa.olimpo.RECHAZAR"
 
@@ -29,6 +30,7 @@ object AvisosOlimpo {
                     description = tx(Res.string.canal_tarjetas_desc)
                 },
                 NotificationChannel(CANAL_RESPUESTAS, tx(Res.string.canal_respuestas), NotificationManager.IMPORTANCE_HIGH),
+                NotificationChannel(CANAL_SEGURIDAD, tx(Res.string.canal_seguridad), NotificationManager.IMPORTANCE_HIGH),
                 NotificationChannel(CANAL_CONEXION, tx(Res.string.canal_conexion), NotificationManager.IMPORTANCE_MIN),
             )
         )
@@ -99,6 +101,22 @@ object AvisosOlimpo {
                 .setAutoCancel(true)
                 .setCategory(Notification.CATEGORY_MESSAGE)
                 .setVisibility(Notification.VISIBILITY_PRIVATE)
+                .build(),
+        )
+    }
+
+    fun notificarSecreto(c: Context, texto: String) {
+        val intent = Intent(c, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+        nm(c).notify(
+            9,
+            Notification.Builder(c, CANAL_SEGURIDAD)
+                .setSmallIcon(R.drawable.aviso_olimpo)
+                .setColor(c.getColor(R.color.acento_olimpo))
+                .setContentTitle(tx(Res.string.notif_secreto))
+                .setContentText(texto)
+                .setStyle(Notification.BigTextStyle().bigText(texto))
+                .setContentIntent(PendingIntent.getActivity(c, 9, intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT))
+                .setAutoCancel(true)
                 .build(),
         )
     }

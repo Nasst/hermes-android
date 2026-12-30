@@ -73,6 +73,21 @@ class RedOlimpo(private val base: HttpUrl, private val token: String) {
         return pedir(pedido(url("v1", "permisos", id, "revocar")).post(cuerpo.toString().toRequestBody(JSON_MEDIA)).build())
     }
 
+    suspend fun secretos(): List<JsonObject> =
+        (pedirElemento(pedido(url("v1", "secretos")).build()) as? JsonArray).orEmpty().filterIsInstance<JsonObject>()
+
+    suspend fun guardarSecreto(nombre: String, valor: String, descripcion: String) {
+        val cuerpo = buildJsonObject {
+            put("valor", valor)
+            put("descripcion", descripcion)
+        }
+        pedir(pedido(url("v1", "secretos", nombre)).put(cuerpo.toString().toRequestBody(JSON_MEDIA)).build())
+    }
+
+    suspend fun borrarSecreto(nombre: String) {
+        pedir(pedido(url("v1", "secretos", nombre)).delete().build())
+    }
+
     private fun detalle(texto: String, codigo: Int): String {
         val msg = runCatching {
             val raiz = Json.parseToJsonElement(texto) as? JsonObject
@@ -81,14 +96,15 @@ class RedOlimpo(private val base: HttpUrl, private val token: String) {
         return msg?.takeIf { it.isNotBlank() } ?: "HTTP $codigo"
     }
 
-    private suspend fun pedir(req: Request): JsonObject = withContext(Dispatchers.IO) {
+    private suspend fun pedir(req: Request): JsonObject = pedirElemento(req) as? JsonObject ?: JsonObject(emptyMap())
+
+    private suspend fun pedirElemento(req: Request): JsonElement? = withContext(Dispatchers.IO) {
         try {
             http.newCall(req).execute().use { r ->
                 val texto = r.body?.string().orEmpty()
                 if (r.code == 401) throw SinPermiso()
                 if (!r.isSuccessful) throw ErrorApi(r.code, detalle(texto, r.code))
-                val el = runCatching { Json.parseToJsonElement(texto) }.getOrNull()
-                el as? JsonObject ?: JsonObject(emptyMap())
+                runCatching { Json.parseToJsonElement(texto) }.getOrNull()
             }
         } catch (e: SinPermiso) {
             throw e

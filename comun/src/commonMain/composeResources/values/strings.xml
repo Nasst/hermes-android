@@ -217,4 +217,30 @@
         <item quantity="one">%1$d card needs your decision</item>
         <item quantity="other">%1$d cards need your decision</item>
     </plurals>
+    <string name="secretos">Secrets</string>
+    <string name="secretos_ayuda">The keys Olimpo uses. You can add, replace and delete them, but never see them again.</string>
+    <string name="secretos_sin_permiso">This device is not allowed to manage secrets.</string>
+    <string name="secretos_como_habilitar">To allow it, create a new token with “olimpo app crear NAME --secretos” and set it in Settings.</string>
+    <string name="secreto_modelo">Model key</string>
+    <string name="secreto_falta">Missing</string>
+    <string name="secreto_actualizado">Updated: %1$s</string>
+    <string name="secreto_agregar">Add secret</string>
+    <string name="secreto_nombre">Name</string>
+    <string name="secreto_nombre_malo">Use only plain letters, numbers, dot, dash and underscore (up to 64).</string>
+    <string name="secreto_valor">Value</string>
+    <string name="secreto_valor_nuevo">New value</string>
+    <string name="secreto_descripcion">Description (optional)</string>
+    <string name="secreto_no_se_ve">The value goes straight to Olimpo. It is not stored on this device and cannot be read back.</string>
+    <string name="secreto_borrar">Delete</string>
+    <string name="secreto_borrar_titulo">Delete this secret?</string>
+    <string name="secreto_borrar_aviso">Whatever uses it will stop working. To get it back you must add it again.</string>
+    <string name="secreto_confirmar">Confirm it is you to change secrets</string>
+    <string name="secreto_sin_confirmar">Could not confirm it is you: %1$s</string>
+    <string name="secreto_por_terminal">the terminal</string>
+    <string name="chat_falta_secreto">Missing: %1$s</string>
+    <string name="canal_seguridad">Security</string>
+    <string name="notif_secreto">An Olimpo secret changed</string>
+    <string name="notif_secreto_guardado">“%1$s” was set from %2$s</string>
+    <string name="notif_secreto_borrado">“%1$s” was deleted from %2$s</string>
+    <string name="secreto_sin_bloqueo">To change secrets from this phone, first set up a PIN, pattern or fingerprint.</string>
 </resources>
