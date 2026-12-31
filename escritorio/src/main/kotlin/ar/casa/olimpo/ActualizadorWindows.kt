@@ -98,6 +98,7 @@ class ActualizadorWindows(
         novedad = try {
             withContext(Dispatchers.IO) { bajarSiHay { withContext(Dispatchers.Main) { novedad = Novedad.Bajando(it) } } } ?: Novedad.AlDia
         } catch (e: CancellationException) {
+            novedad = antes // si no, quedaría «buscando» para siempre
             throw e
         } catch (e: Exception) {
             antes as? Novedad.Lista ?: Novedad.Fallo(e.message ?: "—")

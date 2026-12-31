@@ -3,6 +3,7 @@ param([int]$Id, [string]$Instalada, [string]$Nueva, [string]$Datos, [string]$Ver
 $ErrorActionPreference = 'Stop'
 $anterior = "$Instalada.anterior"
 $marca = Join-Path $Datos 'actualizando'
+$movida = $false
 function Mover($de, $a) {
     for ($i = 0; ; $i++) {
         try { [IO.Directory]::Move($de, $a); return } catch { if ($i -ge 60) { throw }; Start-Sleep -Milliseconds 250 }
@@ -24,6 +25,7 @@ try {
     if (Test-Path -LiteralPath $anterior) { Remove-Item -LiteralPath $anterior -Recurse -Force }
     Set-Content -LiteralPath $marca $Version -NoNewline
     Mover $Instalada $anterior
+    $movida = $true
     Mover $Nueva $Instalada
     Start-Process -FilePath "$Instalada\Olimpo.exe" -WorkingDirectory $Instalada
     # La app borra la marca cuando ya se dibujó.
@@ -35,6 +37,7 @@ try {
     Borrar $anterior
 } catch {
     Set-Content -LiteralPath (Join-Path $Datos 'actualizacion.log') -Encoding utf8 "$(Get-Date -Format s) $Version $_"
-    Volver
+    # Si no se llegó a mover, la instalada es la buena: lo que haya en .anterior son restos.
+    if ($movida) { Volver } else { Borrar $marca }
     Start-Process -FilePath "$Instalada\Olimpo.exe" -WorkingDirectory $Instalada
 }

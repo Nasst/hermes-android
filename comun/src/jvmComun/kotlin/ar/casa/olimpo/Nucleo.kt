@@ -3,7 +3,10 @@ package ar.casa.olimpo
 import ar.casa.olimpo.recursos.*
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import kotlinx.coroutines.*
+import kotlinx.coroutines.flow.dropWhile
+import kotlinx.coroutines.flow.first
 import kotlinx.serialization.json.JsonObject
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import java.io.IOException
@@ -219,11 +222,15 @@ object Nucleo {
                     val snap = r.estado()
                     aplicarSnapshot(estadoDesdeSnapshot(snap))
                 }
-                conexion = EstadoConexion.EN_VIVO
-                problema = null
-                espera = 900L
-                mandarMarcas()
-                r.leerEventos(datos.ultimoSeq) { ev ->
+                val alAbrir = suspend {
+                    withContext(Dispatchers.Main.immediate) {
+                        conexion = EstadoConexion.EN_VIVO
+                        problema = null
+                        espera = 900L
+                        mandarMarcas()
+                    }
+                }
+                r.leerEventos(datos.ultimoSeq, alAbrir) { ev ->
                     if (ev.evento == "resync") throw SenalRefresco()
                     withContext(Dispatchers.Main.immediate) { procesarEvento(ev) }
                 }
@@ -239,8 +246,7 @@ object Nucleo {
                 } catch (e2: Throwable) {
                     conexion = EstadoConexion.RECONECTANDO
                     problema = mensajeError(e2)
-                    delay(espera)
-                    espera = (espera * 2).coerceAtMost(15_000)
+                    espera = esperar(espera)
                 }
             } catch (e: CancellationException) {
                 throw e
@@ -251,10 +257,15 @@ object Nucleo {
             } catch (e: Throwable) {
                 conexion = EstadoConexion.RECONECTANDO
                 problema = mensajeError(e)
-                delay(espera)
-                espera = (espera * 2).coerceAtMost(15_000)
+                espera = esperar(espera)
             }
         }
+    }
+
+    /** Cada vez más, así sin señal no gasta batería; al mirar la app no se espera. Devuelve cuánto esperar la próxima. */
+    private suspend fun esperar(ms: Long): Long {
+        val laAbrieron = withTimeoutOrNull(ms) { snapshotFlow { visible }.dropWhile { it }.first { it } } != null
+        return if (laAbrieron) 900L else (ms * 2).coerceAtMost(15_000)
     }
 
     private fun procesarEvento(ev: EventoSse) {
@@ -489,12 +500,20 @@ object Nucleo {
         if (visto == null || c.ultimoSeq > visto) plataforma.guardar("chat_visto" to c.ultimoSeq.toString())
     }
 
-    suspend fun escribir(texto: String, archivos: List<Archivo> = emptyList(), sesion: String? = chat?.sesionId) {
+    /** Lo último que no se supo si llegó: si se manda igual otra vez, va con el mismo id. */
+    private var dudoso: Pair<List<Any>, String>? = null
+
+    private suspend fun escribir(texto: String, archivos: List<Archivo> = emptyList(), sesion: String? = chat?.sesionId) {
         val r = red ?: throw RedCaida("sin conexión")
         val id = sesion ?: throw RedCaida("sin conexión")
-        val mensaje = r.escribir(id, texto, archivos.map { it.id })
+        val ids = archivos.map { it.id }
+        val esto = listOf(id, texto, ids)
+        val idMensaje = dudoso?.takeIf { it.first == esto }?.second ?: "cmd_${java.util.UUID.randomUUID()}"
+        dudoso = esto to idMensaje
+        val mensaje = r.escribir(id, texto, ids, idMensaje)
+        dudoso = null
         // Se muestra enseguida; al tomarlo la cabeza pasa a ser una entrada con el mismo id.
-        if (chat?.sesionId == id) chat = chat?.let { it.copy(pendientes = it.pendientes + mensaje, estadoCabeza = "idle", detalleCabeza = null) }
+        if (chat?.sesionId == id) chat = chat?.let { it.copy(pendientes = it.pendientes.filter { p -> p.txt("id") != mensaje.txt("id") } + mensaje, estadoCabeza = "idle", detalleCabeza = null) }
         refrescarChat()
     }
 
@@ -505,9 +524,14 @@ object Nucleo {
         private set
     /** Texto que llegó desde otra app con «Compartir»; el chat lo pasa al campo. */
     var textoCompartido by androidx.compose.runtime.mutableStateOf<String?>(null)
-    /** Un mensaje con archivos que espera a que terminen de subir. */
+    /** El mensaje que está saliendo. */
     var envio by androidx.compose.runtime.mutableStateOf<Job?>(null)
         private set
+    /** Lleva archivos: puede tardar en subirlos, y se puede cancelar. */
+    var subiendo by androidx.compose.runtime.mutableStateOf(false)
+        private set
+    /** Texto que no pudo salir; el chat lo devuelve al campo. */
+    var textoDevuelto by androidx.compose.runtime.mutableStateOf<String?>(null)
     var errorEnvio by androidx.compose.runtime.mutableStateOf<String?>(null)
 
     fun adjuntar(archivos: List<ArchivoLocal>) {
@@ -522,14 +546,17 @@ object Nucleo {
     }
 
     /**
-     * Manda el mensaje cuando terminó de subir todo. Si algo falla no sale nada, y los adjuntos quedan donde estaban.
-     * Va acá y no en la pantalla: se puede ir a mirar otra cosa mientras sube.
+     * Manda el mensaje, cuando terminó de subir todo. Si algo falla no sale nada, y los adjuntos quedan donde estaban.
+     * Va acá y no en la pantalla: se puede ir a mirar otra cosa mientras sale.
+     * [vaciar] borra el campo: enseguida o, si lleva archivos, recién al salir.
      */
-    fun mandarConAdjuntos(texto: String, alMandado: () -> Unit) {
+    fun mandar(texto: String, vaciar: () -> Unit) {
         val sesion = chat?.sesionId ?: return
         val van = adjuntos
-        if (envio != null || van.isEmpty()) return
+        if (envio != null || (texto.isBlank() && van.isEmpty())) return
         errorEnvio = null
+        subiendo = van.isNotEmpty()
+        if (van.isEmpty()) vaciar()
         val trabajo = alcance.launch(start = CoroutineStart.LAZY) {
             try {
                 if (van.map { it.esperar() }.all { it }) {
@@ -537,15 +564,17 @@ object Nucleo {
                     withContext(NonCancellable) {
                         escribir(texto, van.mapNotNull { it.archivo }, sesion)
                         adjuntos = adjuntos - van.toSet()
-                        alMandado()
+                        if (van.isNotEmpty()) vaciar()
                     }
                 } else errorEnvio = tx(Res.string.archivo_sin_subir)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Throwable) {
                 errorEnvio = mensajeError(e)
+                if (van.isEmpty()) textoDevuelto = texto
             } finally {
                 envio = null
+                subiendo = false
             }
         }
         envio = trabajo // antes de arrancar: puede terminar en el momento
@@ -559,6 +588,8 @@ object Nucleo {
         adjuntos.forEach { it.sacar() }
         adjuntos = emptyList()
         errorEnvio = null
+        textoDevuelto = null
+        dudoso = null
         vistas.clear()
         if (::plataforma.isInitialized) plataforma.carpetaTemporal.deleteRecursively()
     }

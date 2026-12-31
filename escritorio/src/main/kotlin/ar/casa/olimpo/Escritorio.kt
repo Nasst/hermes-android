@@ -95,7 +95,10 @@ fun main() {
         )
 
         Window(
-            onCloseRequest = { if (plataforma.enBandeja) abierta = false else salir() },
+            onCloseRequest = {
+                Nucleo.dictado?.terminar() // escondida no puede seguir escuchando: se queda con lo dicho
+                if (plataforma.enBandeja) abierta = false else salir()
+            },
             state = ventana, visible = abierta, title = "Olimpo", icon = icono,
             onKeyEvent = { it.type == KeyEventType.KeyDown && it.key == Key.Escape && volverAtras() },
         ) {

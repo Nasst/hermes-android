@@ -177,7 +177,8 @@ fun itemsChat(chat: ChatDatos): List<ItemChat> {
     }
     val vistos = chat.entries.mapNotNull { it.txt("entry_id") }.toSet()
     chat.pendientes.filter { it.txt("id") !in vistos }.forEach { items += ItemChat.Mio(it.txt("id").orEmpty(), it.txt("texto").orEmpty(), true, archivosDe(it)) }
-    return items
+    // Una clave repetida cierra la app.
+    return items.distinctBy { it.clave }
 }
 
 /** Respuesta que hay que avisar: la última, si llegó después de lo que Santiago ya vio. */

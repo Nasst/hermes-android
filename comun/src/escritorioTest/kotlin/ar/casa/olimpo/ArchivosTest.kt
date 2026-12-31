@@ -101,9 +101,9 @@ class ArchivosTest {
     @Test fun `el mensaje lleva los archivos y sin archivos queda como antes`() = runBlocking {
         repeat(2) { contestar(200, """{"id":"cmd_1"}""") }
         red().escribir("ses_1", "mirá", listOf("arc_1", "arc_2"))
-        red().escribir("ses_1", "hola")
+        red().escribir("ses_1", "hola", id = "cmd_a")
         assertEquals("""{"texto":"mirá","archivos":["arc_1","arc_2"]}""", servidor.takeRequest().body?.utf8())
-        assertEquals("""{"texto":"hola"}""", servidor.takeRequest().body?.utf8())
+        assertEquals("""{"id":"cmd_a","texto":"hola"}""", servidor.takeRequest().body?.utf8())
     }
 
     @Test fun `una bajada cortada no deja nada`() = runBlocking {

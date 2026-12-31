@@ -493,7 +493,6 @@ private fun PantallaAjustes(alVolver: () -> Unit, alAbrirSecretos: () -> Unit, a
 
 @Composable
 private fun FilaVersion() {
-    val alcance = rememberCoroutineScope()
     val actualizador = Nucleo.actualizador
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Txt(stringResource(Res.string.version_actual, Nucleo.version), tam = 14.0, color = col.mut)
@@ -511,7 +510,7 @@ private fun FilaVersion() {
         else BotonGrande(
             stringResource(Res.string.version_buscar), Modifier.fillMaxWidth(), principal = false,
             activo = n !is Novedad.Buscando && n !is Novedad.Bajando,
-        ) { alcance.launch { actualizador.buscar() } }
+        ) { Nucleo.alcance.launch { actualizador.buscar() } } // sigue aunque se salga de Ajustes
     }
 }
 

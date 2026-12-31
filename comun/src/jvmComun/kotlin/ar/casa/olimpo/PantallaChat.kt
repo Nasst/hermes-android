@@ -39,7 +39,6 @@ import kotlinx.coroutines.launch
 fun PantallaChat(borrador: String, alEscribir: (String) -> Unit, alAbrirTarjeta: (String) -> Unit, alCargar: (String) -> Unit, alVerArchivos: () -> Unit, alVerCharlas: (() -> Unit)?) {
     val chat = Nucleo.chat
     val alcance = rememberCoroutineScope()
-    var enviando by remember { mutableStateOf(false) }
     var cortando by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     val items = remember(chat) { chat?.let(::itemsChat).orEmpty().asReversed() }
@@ -49,7 +48,7 @@ fun PantallaChat(borrador: String, alEscribir: (String) -> Unit, alAbrirTarjeta:
     LaunchedEffect(chat?.respondiendo) { if (chat?.respondiendo != true) cortando = false }
 
     val recibe = Nucleo.datos.archivos != null
-    Column(Modifier.fillMaxSize().then(if (recibe && Nucleo.envio == null) Modifier.soltarArchivos(Nucleo::adjuntar) else Modifier)) {
+    Column(Modifier.fillMaxSize().then(if (recibe && !Nucleo.subiendo) Modifier.soltarArchivos(Nucleo::adjuntar) else Modifier)) {
         if (alVerCharlas != null && !Nucleo.sinAsistente) BarraCharla(alVerCharlas)
         Box(Modifier.weight(1f).fillMaxWidth()) {
             if (items.isEmpty()) {
@@ -96,30 +95,20 @@ fun PantallaChat(borrador: String, alEscribir: (String) -> Unit, alAbrirTarjeta:
             }
             (error ?: Nucleo.errorEnvio)?.let { Txt(it, Modifier.padding(horizontal = 6.dp), tam = 14.0, color = col.danger) }
             val adjuntos = Nucleo.adjuntos
-            val subiendo = Nucleo.envio != null
-            val puede = chat != null && !enviando && !subiendo && (borrador.isNotBlank() || adjuntos.isNotEmpty())
+            val subiendo = Nucleo.subiendo
+            val puede = chat != null && Nucleo.envio == null && (borrador.isNotBlank() || adjuntos.isNotEmpty())
             val etiqueta = stringResource(Res.string.chat_escribir)
             val escrito by rememberUpdatedState(borrador)
             fun enviar() {
                 if (!puede) return
-                val texto = borrador.trim()
                 cortando = false
                 error = null
-                if (adjuntos.isNotEmpty()) {
-                    // El texto se queda a la vista hasta que sale junto con los archivos.
-                    Nucleo.mandarConAdjuntos(texto) { alEscribir("") }
-                    return
-                }
-                enviando = true
-                alEscribir("")
-                alcance.launch {
-                    // Si falla, el texto vuelve al campo, delante de lo que se haya escrito mientras tanto.
-                    runCatching { Nucleo.escribir(texto) }.onFailure {
-                        error = Nucleo.mensajeError(it)
-                        alEscribir(listOf(texto, escrito).filter(String::isNotBlank).joinToString("\n"))
-                    }
-                    enviando = false
-                }
+                Nucleo.mandar(borrador.trim()) { alEscribir("") }
+            }
+            // Si no pudo salir, vuelve al campo, delante de lo que se haya escrito mientras tanto.
+            LaunchedEffect(Nucleo.textoDevuelto) {
+                Nucleo.textoDevuelto?.let { alEscribir(listOf(it, escrito).filter(String::isNotBlank).joinToString("\n")) }
+                Nucleo.textoDevuelto = null
             }
             var sinMicrofono by remember { mutableStateOf(false) }
             val hablar = conMicrofono { if (it) { sinMicrofono = false; Nucleo.dictar() } else sinMicrofono = true }

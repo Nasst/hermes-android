@@ -84,8 +84,10 @@ class RedOlimpo(private val base: HttpUrl, private val token: String) {
     suspend fun sesion(id: String, desdeSeq: Long): JsonObject =
         pedir(pedido(url("v1", "sesiones", id, query = mapOf("desde_seq" to desdeSeq.toString()))).build())
 
-    suspend fun escribir(sesion: String, texto: String, archivos: List<String> = emptyList()): JsonObject {
+    /** Con el mismo [id], Olimpo lo toma una sola vez: si no se supo si llegó, se puede mandar de nuevo. */
+    suspend fun escribir(sesion: String, texto: String, archivos: List<String> = emptyList(), id: String? = null): JsonObject {
         val cuerpo = buildJsonObject {
+            if (id != null) put("id", id)
             put("texto", texto)
             if (archivos.isNotEmpty()) putJsonArray("archivos") { archivos.forEach { add(it) } }
         }
@@ -295,7 +297,7 @@ class RedOlimpo(private val base: HttpUrl, private val token: String) {
         url("v1", "eventos", query = if (desdeSeq != null) mapOf("desde_seq" to desdeSeq.toString()) else emptyMap())
 
     /** Abre `/v1/eventos` (SSE) y llama `alEvento` por cada evento hasta que se cancele o se corte. */
-    suspend fun leerEventos(desdeSeq: Long?, alEvento: suspend (EventoSse) -> Unit) {
+    suspend fun leerEventos(desdeSeq: Long?, alAbrir: suspend () -> Unit, alEvento: suspend (EventoSse) -> Unit) {
         withContext(Dispatchers.IO) {
             val req = pedido(urlEventos(desdeSeq))
                 .header("Accept", "text/event-stream")
@@ -308,6 +310,7 @@ class RedOlimpo(private val base: HttpUrl, private val token: String) {
                     if (r.code == 401) throw SinPermiso()
                     if (!r.isSuccessful) throw ErrorApi(r.code, detalle(r.body?.string().orEmpty(), r.code))
                     val fuente = r.body?.source() ?: throw IOException("sin cuerpo")
+                    alAbrir()
                     val lector = LectorSse()
                     while (isActive) {
                         val linea = fuente.readUtf8Line() ?: break
