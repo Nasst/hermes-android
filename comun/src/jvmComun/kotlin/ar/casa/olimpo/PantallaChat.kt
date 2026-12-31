@@ -403,6 +403,11 @@ private fun textoPaso(paso: PasoChat): String {
         "archivos_buscar" -> stringResource(Res.string.paso_archivos_buscar)
         "archivo_traer" -> stringResource(Res.string.paso_archivo_traer)
         "mail_adjuntos" -> stringResource(Res.string.paso_mail_adjuntos)
+        "whatsapp_chats" -> stringResource(Res.string.paso_whatsapp_chats)
+        "whatsapp_leer" -> stringResource(Res.string.paso_whatsapp_leer)
+        "whatsapp_buscar" -> stringResource(Res.string.paso_whatsapp_buscar)
+        "whatsapp_escuchar", "audio_escuchar" -> stringResource(Res.string.paso_audio_escuchar)
+        "whatsapp_adjunto" -> stringResource(Res.string.paso_whatsapp_adjunto)
         else -> paso.nombre // una herramienta nueva se muestra con su nombre
     }
     return listOfNotNull(nombre, paso.detalle?.replace('\n', ' ')).joinToString(" · ")

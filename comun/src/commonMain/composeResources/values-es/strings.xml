@@ -368,4 +368,27 @@
         <item quantity="one">%1$d herramienta</item>
         <item quantity="other">%1$d herramientas</item>
     </plurals>
+    <string name="whatsapp">WhatsApp</string>
+    <string name="conexion_usar_whatsapp">Usar WhatsApp</string>
+    <string name="whatsapp_ayuda">Atenea sólo puede leer tus chats, cuando le pedís algo que lo necesita. No puede mandar mensajes. Olimpo guarda su propia copia de los mensajes y en WhatsApp figura como un dispositivo vinculado más.</string>
+    <string name="whatsapp_telefono">Tu número de WhatsApp, con código de país</string>
+    <string name="whatsapp_vincular">Vincular</string>
+    <string name="whatsapp_otro_codigo">Pedir otro código</string>
+    <string name="whatsapp_pidiendo_codigo">Pidiéndole el código a WhatsApp…</string>
+    <string name="whatsapp_codigo">Código</string>
+    <string name="whatsapp_codigo_ayuda">En el celular abrí WhatsApp › Dispositivos vinculados › Vincular un dispositivo › Vincular con el número de teléfono, y escribí este código.</string>
+    <string name="whatsapp_al_dia">Al día: %1$d chats y %2$d mensajes.</string>
+    <string name="whatsapp_sincronizando">Sincronizando: van %1$d chats y %2$d mensajes. Podés cerrar esta pantalla.</string>
+    <string name="whatsapp_sin_conexion">Vinculado, pero ahora WhatsApp no responde. Olimpo sigue intentando.</string>
+    <string name="whatsapp_desvincular">Desvincular</string>
+    <string name="whatsapp_desvincular_titulo">¿Desvincular WhatsApp?</string>
+    <string name="whatsapp_desvincular_aviso">Se borra la copia de los mensajes que tiene Olimpo. En tu celular no se borra nada. Los audios que ya se pasaron a texto quedan guardados.</string>
+    <string name="secreto_audio">Clave para escuchar audios</string>
+    <string name="secreto_audio_vacio">Opcional: mientras esté vacía se usa la del modelo</string>
+    <string name="secreto_opcional">Opcional</string>
+    <string name="paso_whatsapp_chats">Buscar chats de WhatsApp</string>
+    <string name="paso_whatsapp_leer">Leer WhatsApp</string>
+    <string name="paso_whatsapp_buscar">Buscar en WhatsApp</string>
+    <string name="paso_audio_escuchar">Escuchar audio</string>
+    <string name="paso_whatsapp_adjunto">Traer adjunto de WhatsApp</string>
 </resources>

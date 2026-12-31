@@ -136,6 +136,7 @@ data class EstadoDatos(
     val secretos: EstadoSecretos = EstadoSecretos(),
     val agenda: EstadoAgenda = EstadoAgenda(),
     val mail: EstadoMail = EstadoMail(),
+    val whatsapp: EstadoWhatsapp = EstadoWhatsapp(),
     /** El servidor sabe pasar voz a texto y tiene con qué. */
     val dictado: Boolean = false,
     val archivos: EstadoArchivos? = null,
@@ -165,6 +166,20 @@ data class EstadoAgenda(val disponible: Boolean = false, val calendario: Boolean
 
 /** [completo]: están la dirección y la clave. Sin eso no se puede prender. */
 data class EstadoMail(val prendido: Boolean = false, val completo: Boolean = false)
+
+/** Lo que ve Atenea de WhatsApp. [disponible]: esta instalación lo tiene. */
+data class EstadoWhatsapp(val disponible: Boolean = false, val prendido: Boolean = false)
+
+fun estadoWhatsapp(json: JsonObject?) = EstadoWhatsapp(json?.txt("disponible") == "true", json?.txt("prendido") == "true")
+
+/** Cómo está la conexión en este momento. [codigo]: el que hay que escribir en el celular para vincularlo. */
+data class VinculoWhatsapp(val estado: String, val codigo: String?, val error: String?, val chats: Int, val mensajes: Int) {
+    val vinculado: Boolean get() = estado in setOf("conectado", "sincronizando", "sin_conexion")
+}
+
+fun vinculoWhatsapp(json: JsonObject) = VinculoWhatsapp(
+    json.txt("estado").orEmpty(), json.txt("codigo"), json.txt("error"), json.txt("chats")?.toIntOrNull() ?: 0, json.txt("mensajes")?.toIntOrNull() ?: 0,
+)
 
 fun estadoMail(json: JsonObject?) = EstadoMail(json?.txt("prendido") == "true", json?.txt("completo") == "true")
 
@@ -211,6 +226,7 @@ fun estadoDesdeSnapshot(json: JsonObject): EstadoDatos {
     val seq = json["ultimo_seq"]?.jsonPrimitive?.longOrNull ?: 0L
     return EstadoDatos(tarjetas, permisos, acciones, seq, charlas = charlasDe(json),
         appId = json.txt("app_id"), secretos = estadoSecretos(json.obj("secretos")), agenda = estadoAgenda(json.obj("agenda")), mail = estadoMail(json.obj("mail")),
+        whatsapp = estadoWhatsapp(json.obj("whatsapp")),
         dictado = (json["dictado"] as? JsonPrimitive)?.booleanOrNull == true, archivos = estadoArchivos(json.obj("archivos")),
         servidorViejo = (json["api"]?.jsonPrimitive?.longOrNull ?: 0L) < API_MINIMA)
 }
@@ -238,7 +254,7 @@ fun aplicarEvento(estado: EstadoDatos, ev: EventoSse): EstadoDatos {
         "sesion.entry", "sesion.mensaje", "sesion.estado", "sesion.abortar", "modelo.uso" -> base
         else -> {
             // accion.*, secreto.*, mensaje.encolado o eventos nuevos: refrescamos el snapshot sin fallar.
-            val conocidosSinMerge = ev.evento.startsWith("accion.") || ev.evento.startsWith("sesion.") || ev.evento.startsWith("secreto.") || ev.evento.startsWith("memoria.") || ev.evento.startsWith("agenda.") || ev.evento.startsWith("mail.") || ev.evento.startsWith("dictado.") || ev.evento.startsWith("archivo.") || ev.evento == "mensaje.encolado"
+            val conocidosSinMerge = ev.evento.startsWith("accion.") || ev.evento.startsWith("sesion.") || ev.evento.startsWith("secreto.") || ev.evento.startsWith("memoria.") || ev.evento.startsWith("agenda.") || ev.evento.startsWith("mail.") || ev.evento.startsWith("whatsapp.") || ev.evento.startsWith("audio.") || ev.evento.startsWith("dictado.") || ev.evento.startsWith("archivo.") || ev.evento == "mensaje.encolado"
             val desconocidos = if (conocidosSinMerge) base.eventosDesconocidos
             else (base.eventosDesconocidos + ev.evento).let { if (it.size > 60) it.toList().takeLast(60).toSet() else it }
             base.copy(necesitaRefresco = true, eventosDesconocidos = desconocidos)

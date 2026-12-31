@@ -451,6 +451,29 @@ object Nucleo {
         datos = datos.copy(mail = mail)
     }
 
+    suspend fun prenderWhatsapp(valor: Boolean) {
+        val whatsapp = estadoWhatsapp((red ?: throw RedCaida("sin conexión")).prenderWhatsapp(valor))
+        datos = datos.copy(whatsapp = whatsapp)
+    }
+
+    suspend fun verWhatsapp(): VinculoWhatsapp = anotarWhatsapp((red ?: throw RedCaida("sin conexión")).whatsapp())
+
+    /** Nulo si la persona canceló la confirmación. */
+    suspend fun vincularWhatsapp(telefono: String): VinculoWhatsapp? {
+        if (!plataforma.confirmarIdentidad()) return null
+        return anotarWhatsapp((red ?: throw RedCaida("sin conexión")).vincularWhatsapp(telefono))
+    }
+
+    suspend fun desvincularWhatsapp(): VinculoWhatsapp? {
+        if (!plataforma.confirmarIdentidad()) return null
+        return anotarWhatsapp((red ?: throw RedCaida("sin conexión")).desvincularWhatsapp())
+    }
+
+    private fun anotarWhatsapp(json: JsonObject): VinculoWhatsapp {
+        datos = datos.copy(whatsapp = estadoWhatsapp(json))
+        return vinculoWhatsapp(json)
+    }
+
     /** Con qué entran las apps de calendario. Lo nulo queda como está. Falso si la persona canceló la confirmación. */
     suspend fun guardarAgenda(usuario: String?, clave: String?): Boolean {
         if (!plataforma.confirmarIdentidad()) return false

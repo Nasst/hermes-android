@@ -14,10 +14,11 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 
-private enum class Conexion { MAIL, AGENDA }
+private enum class Conexion { MAIL, WHATSAPP, AGENDA }
 
 /** Un pedido por vez, con su error a la vista. */
 private class Tarea(private val alcance: CoroutineScope) {
@@ -57,12 +58,19 @@ fun PantallaConexiones(alVolver: () -> Unit) {
     AlVolver(abierta != null) { abierta = null }
     when (abierta) {
         Conexion.MAIL -> ConexionMail { abierta = null }
+        Conexion.WHATSAPP -> ConexionWhatsapp { abierta = null }
         Conexion.AGENDA -> ConexionAgenda { abierta = null }
         null -> Pantalla(stringResource(Res.string.conexiones), alVolver) {
             val tarea = recordarTarea()
             Txt(stringResource(Res.string.conexiones_ayuda), tam = 14.0, color = col.mut)
             tarea.error?.let { Txt(it, tam = 14.5, color = col.danger) }
             Tarjeta(stringResource(Res.string.secreto_mail), estadoMail(), { abierta = Conexion.MAIL }) { SwitchMail(tarea) }
+            val whatsapp = Nucleo.datos.whatsapp
+            if (whatsapp.disponible) {
+                // Si está al día o se cerró la sesión se ve adentro: preguntarlo puede tardar.
+                val como = stringResource(if (whatsapp.prendido) Res.string.conexion_prendida else Res.string.conexion_apagada)
+                Tarjeta(stringResource(Res.string.whatsapp), como, { abierta = Conexion.WHATSAPP }) { SwitchWhatsapp(tarea) }
+            }
             if (Nucleo.datos.agenda.disponible) {
                 Tarjeta(stringResource(Res.string.agenda), estadoAgenda(), { abierta = Conexion.AGENDA }) { SwitchesAgenda(tarea) }
             }
@@ -98,6 +106,11 @@ private fun estadoAgenda(): String {
 private fun SwitchMail(tarea: Tarea) {
     val mail = Nucleo.datos.mail
     FilaSwitch(stringResource(Res.string.conexion_usar_mail), mail.prendido, mail.completo && !tarea.trabajando) { tarea.hacer { Nucleo.prenderMail(it) } }
+}
+
+@Composable
+private fun SwitchWhatsapp(tarea: Tarea) {
+    FilaSwitch(stringResource(Res.string.conexion_usar_whatsapp), Nucleo.datos.whatsapp.prendido, !tarea.trabajando) { tarea.hacer { Nucleo.prenderWhatsapp(it) } }
 }
 
 @Composable
@@ -163,6 +176,69 @@ private fun ConexionMail(alVolver: () -> Unit) = Pantalla(stringResource(Res.str
     if (confirmarBorrar) DialogoBorrar({ confirmarBorrar = false }) {
         confirmarBorrar = false
         tarea.hacer { if (Nucleo.borrarSecretos(hay)) alVolver() }
+    }
+}
+
+/** Se vincula como un dispositivo más, con un código que se escribe en el celular. Atenea sólo puede leer. */
+@Composable
+private fun ConexionWhatsapp(alVolver: () -> Unit) = Pantalla(stringResource(Res.string.whatsapp), alVolver) {
+    val tarea = recordarTarea()
+    var vinculo by remember { mutableStateOf<VinculoWhatsapp?>(null) }
+    var sinRespuesta by remember { mutableStateOf<String?>(null) }
+    var telefono by remember { mutableStateOf("") }
+    var confirmar by remember { mutableStateOf(false) }
+
+    LaunchedEffect(tarea.trabajando) {
+        while (!tarea.trabajando) {
+            try {
+                vinculo = Nucleo.verWhatsapp()
+                sinRespuesta = null
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Throwable) {
+                sinRespuesta = Nucleo.mensajeError(e)
+            }
+            delay(2_000)
+        }
+    }
+
+    Txt(stringResource(Res.string.whatsapp_ayuda), tam = 14.0, color = col.mut)
+    (tarea.error ?: sinRespuesta)?.let { Txt(it, tam = 14.5, color = col.danger) }
+    val v = vinculo ?: return@Pantalla
+    if (v.vinculado) SwitchWhatsapp(tarea)
+    val como = when (v.estado) {
+        "conectado" -> stringResource(Res.string.whatsapp_al_dia, v.chats, v.mensajes)
+        "sincronizando" -> stringResource(Res.string.whatsapp_sincronizando, v.chats, v.mensajes)
+        "sin_conexion" -> stringResource(Res.string.whatsapp_sin_conexion)
+        "vinculando" -> if (v.codigo == null) stringResource(Res.string.whatsapp_pidiendo_codigo) else null
+        else -> null
+    }
+    como?.let { Txt(it, tam = 15.0) }
+    v.error?.let { Txt(it, tam = 14.5, color = col.danger) }
+    if (!Nucleo.datos.secretos.puede) {
+        AvisoSinPermiso()
+        return@Pantalla
+    }
+    if (v.vinculado) {
+        BotonGrande(stringResource(Res.string.whatsapp_desvincular), Modifier.fillMaxWidth(), principal = false, activo = !tarea.trabajando) { confirmar = true }
+    } else {
+        v.codigo?.let {
+            FilaCopiar(stringResource(Res.string.whatsapp_codigo), it)
+            Txt(stringResource(Res.string.whatsapp_codigo_ayuda), tam = 14.5)
+        }
+        Campo(telefono, { telefono = it }, stringResource(Res.string.whatsapp_telefono), ejemplo = "+54 9 351 555 0001", tipo = KeyboardType.Phone)
+        val valido = Regex("[-+() .\\d]{8,30}").matches(telefono.trim())
+        BotonGrande(
+            stringResource(if (tarea.trabajando) Res.string.enviando else if (v.estado == "vinculando") Res.string.whatsapp_otro_codigo else Res.string.whatsapp_vincular),
+            Modifier.fillMaxWidth(), activo = !tarea.trabajando && valido,
+        ) { tarea.hacer { Nucleo.vincularWhatsapp(telefono.trim())?.let { vinculo = it } } }
+    }
+    if (confirmar) DialogoBorrar(
+        { confirmar = false }, stringResource(Res.string.whatsapp_desvincular_titulo), stringResource(Res.string.whatsapp_desvincular_aviso),
+        stringResource(Res.string.whatsapp_desvincular),
+    ) {
+        confirmar = false
+        tarea.hacer { Nucleo.desvincularWhatsapp()?.let { vinculo = it } }
     }
 }
 

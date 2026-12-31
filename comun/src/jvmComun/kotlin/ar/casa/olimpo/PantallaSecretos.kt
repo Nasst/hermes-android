@@ -25,6 +25,7 @@ fun nombreSecreto(nombre: String): String = when (nombre) {
     MAIL_CLAVE -> stringResource(Res.string.secreto_mail_clave)
     AGENDA_CLAVE -> stringResource(Res.string.secreto_agenda_clave)
     "openrouter_api_key" -> stringResource(Res.string.secreto_openrouter)
+    AUDIO_CLAVE -> stringResource(Res.string.secreto_audio)
     else -> nombre
 }
 
@@ -32,6 +33,7 @@ fun nombreSecreto(nombre: String): String = when (nombre) {
 const val MAIL_DIRECCION = "mail_direccion"
 const val MAIL_CLAVE = "mail_clave"
 const val AGENDA_CLAVE = "agenda_clave"
+const val AUDIO_CLAVE = "audio_api_key"
 
 /** Van juntas: una sin la otra no sirve. */
 val MAIL = listOf(MAIL_DIRECCION, MAIL_CLAVE)
@@ -84,6 +86,10 @@ fun PantallaSecretos(alVolver: () -> Unit) {
                 val n = s.txt("nombre") ?: return@forEach
                 val cuando = stringResource(Res.string.secreto_actualizado, textoFecha(s.txt("actualizado_en")))
                 FilaSecreto(n, listOfNotNull(s.txt("descripcion")?.ifBlank { null }, cuando).joinToString(" · "), falta = false) { editando = n }
+            }
+            // Sin éstos Olimpo anda igual, pero le falta algo.
+            secretos.opcionales.filterNot(::esDeConexion).forEach {
+                FilaSecreto(it, stringResource(if (it == AUDIO_CLAVE) Res.string.secreto_audio_vacio else Res.string.secreto_opcional), falta = false) { editando = it }
             }
             BotonGrande(stringResource(Res.string.secreto_agregar), Modifier.fillMaxWidth(), principal = false) { editando = "" }
         }

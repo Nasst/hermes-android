@@ -135,6 +135,16 @@ class RedOlimpo(private val base: HttpUrl, private val token: String) {
     suspend fun prenderMail(valor: Boolean): JsonObject =
         pedir(pedido(url("v1", "mail")).put(buildJsonObject { put("prendido", valor) }.toString().toRequestBody(JSON_MEDIA)).build())
 
+    suspend fun prenderWhatsapp(valor: Boolean): JsonObject =
+        pedir(pedido(url("v1", "whatsapp")).put(buildJsonObject { put("prendido", valor) }.toString().toRequestBody(JSON_MEDIA)).build())
+
+    suspend fun whatsapp(): JsonObject = pedir(pedido(url("v1", "whatsapp")).build())
+
+    suspend fun vincularWhatsapp(telefono: String): JsonObject =
+        pedir(pedido(url("v1", "whatsapp", "vinculo")).post(buildJsonObject { put("telefono", telefono) }.toString().toRequestBody(JSON_MEDIA)).build())
+
+    suspend fun desvincularWhatsapp(): JsonObject = pedir(pedido(url("v1", "whatsapp", "vinculo")).delete().build())
+
     suspend fun abortar(sesion: String): JsonObject =
         pedir(pedido(url("v1", "sesiones", sesion, "abortar")).post("{}".toRequestBody(JSON_MEDIA)).build())
 

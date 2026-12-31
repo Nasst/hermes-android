@@ -182,6 +182,16 @@ class ModeloTest {
         assertFalse(estadoDesdeSnapshot(json("""{"ultimo_seq":1,"api":7}""")).servidorViejo)
     }
 
+    @Test fun whatsapp() {
+        val e = estadoDesdeSnapshot(json("""{"ultimo_seq":1,"whatsapp":{"disponible":true,"prendido":false}}"""))
+        assertEquals(EstadoWhatsapp(disponible = true, prendido = false), e.whatsapp)
+        assertFalse(estadoDesdeSnapshot(json("""{"ultimo_seq":1}""")).whatsapp.disponible) // un Olimpo de antes
+        val v = vinculoWhatsapp(json("""{"disponible":true,"prendido":false,"estado":"vinculando","codigo":"ABCD-1234","error":null,"chats":0,"mensajes":0}"""))
+        assertEquals(VinculoWhatsapp("vinculando", "ABCD-1234", null, 0, 0), v)
+        assertFalse(v.vinculado)
+        assertTrue(vinculoWhatsapp(json("""{"estado":"sin_conexion"}""")).vinculado)
+    }
+
     @Test fun mailDelEstadoYDireccionDeLaAgenda() {
         val e = estadoDesdeSnapshot(json("""{"ultimo_seq":1,"mail":{"prendido":false,"completo":true},"agenda":{"disponible":true,"usuario":"ana","puerto":5232}}"""))
         assertEquals(EstadoMail(prendido = false, completo = true), e.mail)
