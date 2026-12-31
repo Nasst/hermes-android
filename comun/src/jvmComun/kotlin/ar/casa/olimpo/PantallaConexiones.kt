@@ -219,7 +219,8 @@ private fun ConexionWhatsapp(alVolver: () -> Unit) = Pantalla(stringResource(Res
         AvisoSinPermiso()
         return@Pantalla
     }
-    if (v.vinculado) {
+    // «iniciando» que no avanza es una sesión rota: borrarla es la salida.
+    if (v.vinculado || v.estado == "iniciando") {
         BotonGrande(stringResource(Res.string.whatsapp_desvincular), Modifier.fillMaxWidth(), principal = false, activo = !tarea.trabajando) { confirmar = true }
     } else {
         v.codigo?.let {

@@ -377,7 +377,7 @@
     <string name="whatsapp_pidiendo_codigo">Pidiéndole el código a WhatsApp…</string>
     <string name="whatsapp_codigo">Código</string>
     <string name="whatsapp_codigo_ayuda">En el celular abrí WhatsApp › Dispositivos vinculados › Vincular un dispositivo › Vincular con el número de teléfono, y escribí este código.</string>
-    <string name="whatsapp_al_dia">Al día: %1$d chats y %2$d mensajes.</string>
+    <string name="whatsapp_al_dia">Conectado: %1$d chats y %2$d mensajes. Recién vinculado, el historial puede tardar en llegar.</string>
     <string name="whatsapp_sincronizando">Sincronizando: van %1$d chats y %2$d mensajes. Podés cerrar esta pantalla.</string>
     <string name="whatsapp_sin_conexion">Vinculado, pero ahora WhatsApp no responde. Olimpo sigue intentando.</string>
     <string name="whatsapp_desvincular">Desvincular</string>

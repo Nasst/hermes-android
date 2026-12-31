@@ -377,7 +377,7 @@
     <string name="whatsapp_pidiendo_codigo">Asking WhatsApp for the code…</string>
     <string name="whatsapp_codigo">Code</string>
     <string name="whatsapp_codigo_ayuda">On your phone, open WhatsApp › Linked devices › Link a device › Link with phone number instead, and type this code.</string>
-    <string name="whatsapp_al_dia">Up to date: %1$d chats and %2$d messages.</string>
+    <string name="whatsapp_al_dia">Connected: %1$d chats and %2$d messages. After linking, the history can take a while to arrive.</string>
     <string name="whatsapp_sincronizando">Syncing: %1$d chats and %2$d messages so far. You can close this screen.</string>
     <string name="whatsapp_sin_conexion">Linked, but WhatsApp isn’t responding right now. Olimpo keeps trying.</string>
     <string name="whatsapp_desvincular">Unlink</string>
