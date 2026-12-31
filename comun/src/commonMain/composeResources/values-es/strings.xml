@@ -217,7 +217,7 @@
     <string name="chat_aviso">Olimpo le avisó el resultado a Atenea</string>
     <string name="chat_error">Atenea no pudo responder: %1$s</string>
     <string name="canal_respuestas">Respuestas de Atenea</string>
-    <string name="notif_respuesta">Olimpo te respondió</string>
+    <string name="notif_respuesta">Atenea te respondió</string>
     <string name="paso_leer_url">Leer página</string>
     <string name="paso_web_buscar">Buscar en la web</string>
     <string name="paso_ejecutar">Ejecutar acción</string>
