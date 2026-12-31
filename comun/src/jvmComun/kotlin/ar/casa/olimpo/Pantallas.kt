@@ -157,6 +157,7 @@ fun RaizOlimpo(tarjetaInicial: String?, alConsumirTarjeta: () -> Unit, abrirChat
     var secretos by remember { mutableStateOf(false) }
     var memoria by remember { mutableStateOf(false) }
     var conexiones by remember { mutableStateOf(false) }
+    var archivos by remember { mutableStateOf(false) }
     var charlas by remember { mutableStateOf(false) }
     var pestana by remember { mutableIntStateOf(0) }
     var borrador by rememberSaveable { mutableStateOf("") }
@@ -175,14 +176,15 @@ fun RaizOlimpo(tarjetaInicial: String?, alConsumirTarjeta: () -> Unit, abrirChat
             secretos = false
             memoria = false
             conexiones = false
+            archivos = false
             charlas = false
             pestana = 0
             Nucleo.abrirCharlaAvisada()
             alAbrirChat()
         }
     }
-    AlVolver(configurado && (detalle != null || ajustes || secretos || memoria || conexiones || charlas)) {
-        if (secretos) secretos = false else if (memoria) memoria = false else if (conexiones) conexiones = false else if (ajustes) ajustes = false
+    AlVolver(configurado && (detalle != null || ajustes || secretos || memoria || conexiones || archivos || charlas)) {
+        if (secretos) secretos = false else if (memoria) memoria = false else if (conexiones) conexiones = false else if (archivos) archivos = false else if (ajustes) ajustes = false
         else if (detalle != null) detalle = null else charlas = false
     }
 
@@ -195,11 +197,13 @@ fun RaizOlimpo(tarjetaInicial: String?, alConsumirTarjeta: () -> Unit, abrirChat
             Angosta { PantallaMemoria(alVolver = { memoria = false }) }
         } else if (conexiones) {
             Angosta { PantallaConexiones(alVolver = { conexiones = false }) }
+        } else if (archivos) {
+            Angosta { PantallaArchivos(alVolver = { archivos = false }) }
         } else if (ajustes) {
             Angosta {
                 PantallaAjustes(
                     alVolver = { ajustes = false }, alAbrirSecretos = { secretos = true },
-                    alAbrirMemoria = { memoria = true }, alAbrirConexiones = { conexiones = true },
+                    alAbrirMemoria = { memoria = true }, alAbrirConexiones = { conexiones = true }, alAbrirArchivos = { archivos = true },
                 )
             }
         } else {
@@ -207,7 +211,7 @@ fun RaizOlimpo(tarjetaInicial: String?, alConsumirTarjeta: () -> Unit, abrirChat
                 if (charlas && conBarra) ListaCharlas(alVolver = { charlas = false })
                 else PantallaChat(
                     borrador, { borrador = it }, alAbrirTarjeta = { detalle = it }, alCargar = { if (esDeConexion(it)) conexiones = true else secretos = true },
-                    alVerCharlas = if (conBarra) ({ charlas = true }) else null,
+                    alVerArchivos = { archivos = true }, alVerCharlas = if (conBarra) ({ charlas = true }) else null,
                 )
             }
             BoxWithConstraints {
@@ -418,7 +422,7 @@ private fun PantallaEntrada() {
 }
 
 @Composable
-private fun PantallaAjustes(alVolver: () -> Unit, alAbrirSecretos: () -> Unit, alAbrirMemoria: () -> Unit, alAbrirConexiones: () -> Unit) {
+private fun PantallaAjustes(alVolver: () -> Unit, alAbrirSecretos: () -> Unit, alAbrirMemoria: () -> Unit, alAbrirConexiones: () -> Unit, alAbrirArchivos: () -> Unit) {
     var direccion by remember { mutableStateOf(Nucleo.servidor) }
     var token by remember { mutableStateOf("") }
     var avisos by remember { mutableStateOf(Nucleo.segundoPlano) }
@@ -464,6 +468,7 @@ private fun PantallaAjustes(alVolver: () -> Unit, alAbrirSecretos: () -> Unit, a
                 }
             }
             BotonGrande(stringResource(Res.string.memoria), Modifier.fillMaxWidth(), principal = false, icono = Ic.nota, toque = alAbrirMemoria)
+            if (Nucleo.datos.archivos != null) BotonGrande(stringResource(Res.string.archivos), Modifier.fillMaxWidth(), principal = false, icono = Ic.clip, toque = alAbrirArchivos)
             BotonGrande(stringResource(Res.string.conexiones), Modifier.fillMaxWidth(), principal = false, icono = Ic.rayo, toque = alAbrirConexiones)
             BotonGrande(stringResource(Res.string.secretos), Modifier.fillMaxWidth(), principal = false, icono = Ic.candado, toque = alAbrirSecretos)
             FilaVersion()

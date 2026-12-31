@@ -112,11 +112,17 @@ private fun FilaSecreto(nombre: String, detalle: String?, falta: Boolean, toque:
 }
 
 @Composable
-fun DialogoBorrar(alCancelar: () -> Unit, alBorrar: () -> Unit) = AlertDialog(
+fun DialogoBorrar(
+    alCancelar: () -> Unit,
+    titulo: String = stringResource(Res.string.secreto_borrar_titulo),
+    aviso: String = stringResource(Res.string.secreto_borrar_aviso),
+    boton: String = stringResource(Res.string.secreto_borrar),
+    alBorrar: () -> Unit,
+) = AlertDialog(
     onDismissRequest = alCancelar,
-    title = { Txt(stringResource(Res.string.secreto_borrar_titulo), tam = 19.0, peso = 700) },
-    text = { Txt(stringResource(Res.string.secreto_borrar_aviso), tam = 14.5, color = col.mut) },
-    confirmButton = { TextButton(onClick = alBorrar) { Txt(stringResource(Res.string.secreto_borrar), color = col.danger, peso = 600) } },
+    title = { Txt(titulo, tam = 19.0, peso = 700) },
+    text = { Txt(aviso, tam = 14.5, color = col.mut) },
+    confirmButton = { TextButton(onClick = alBorrar) { Txt(boton, color = col.danger, peso = 600) } },
     dismissButton = { TextButton(onClick = alCancelar) { Txt(stringResource(Res.string.cancelar)) } },
     containerColor = col.sheet,
 )

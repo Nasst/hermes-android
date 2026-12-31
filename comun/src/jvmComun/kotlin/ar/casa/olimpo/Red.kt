@@ -4,20 +4,26 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.isActive
+import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.*
 import okhttp3.Call
+import okhttp3.Callback
 import okhttp3.HttpUrl
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import okhttp3.RequestBody
 import okhttp3.RequestBody.Companion.toRequestBody
 import okhttp3.Response
 import okhttp3.WebSocket
 import okhttp3.WebSocketListener
 import okio.ByteString.Companion.toByteString
+import okio.BufferedSink
+import java.io.File
 import java.io.IOException
 import java.util.concurrent.TimeUnit
+import kotlin.coroutines.resumeWithException
 
 class SinPermiso : IOException("token inválido")
 class ErrorApi(val codigo: Int, mensaje: String) : IOException(mensaje)
@@ -78,8 +84,11 @@ class RedOlimpo(private val base: HttpUrl, private val token: String) {
     suspend fun sesion(id: String, desdeSeq: Long): JsonObject =
         pedir(pedido(url("v1", "sesiones", id, query = mapOf("desde_seq" to desdeSeq.toString()))).build())
 
-    suspend fun escribir(sesion: String, texto: String): JsonObject {
-        val cuerpo = buildJsonObject { put("texto", texto) }
+    suspend fun escribir(sesion: String, texto: String, archivos: List<String> = emptyList()): JsonObject {
+        val cuerpo = buildJsonObject {
+            put("texto", texto)
+            if (archivos.isNotEmpty()) putJsonArray("archivos") { archivos.forEach { add(it) } }
+        }
         return pedir(pedido(url("v1", "sesiones", sesion, "mensajes")).post(cuerpo.toString().toRequestBody(JSON_MEDIA)).build())
     }
 
@@ -156,6 +165,72 @@ class RedOlimpo(private val base: HttpUrl, private val token: String) {
         pedir(pedido(url("v1", "secretos", nombre)).delete().build())
     }
 
+    // ---- archivos
+
+    suspend fun subirArchivo(a: ArchivoLocal, alAvanzar: (Long) -> Unit): JsonObject {
+        val cuerpo = object : RequestBody() {
+            override fun contentType() = "application/octet-stream".toMediaType()
+            override fun contentLength() = a.tamano ?: -1L
+            // Sin esto OkHttp podría mandarlo de nuevo por su cuenta, y se vería retroceder.
+            override fun isOneShot() = true
+            override fun writeTo(sink: BufferedSink) {
+                val bloque = ByteArray(65_536)
+                var van = 0L
+                leyendo { a.abrir() }.use { entrada ->
+                    while (true) {
+                        val n = leyendo { entrada.read(bloque) }
+                        if (n < 0) break
+                        sink.write(bloque, 0, n)
+                        van += n
+                        alAvanzar(van)
+                    }
+                }
+            }
+        }
+        val req = pedido(url("v1", "archivos", query = mapOf("nombre" to a.nombre))).post(cuerpo).build()
+        return contestacion(req) { leer(it) as? JsonObject ?: JsonObject(emptyMap()) }
+    }
+
+    /** Android tira SecurityException si no deja leerlo, y OkHttp cierra la app con lo que no sea IOException. */
+    private inline fun <T> leyendo(accion: () -> T): T = try { accion() } catch (e: Exception) { throw NoSeLee(e) }
+
+    suspend fun archivos(): JsonObject = pedir(pedido(url("v1", "archivos")).build())
+
+    suspend fun borrarArchivo(id: String) {
+        pedir(pedido(url("v1", "archivos", id)).delete().build())
+    }
+
+    suspend fun vista(id: String): ByteArray = contestacion(pedido(url("v1", "archivos", id, "vista")).build()) { r ->
+        if (!r.isSuccessful) leer(r)
+        r.body.bytes()
+    }
+
+    /** Lo deja en [destino] recién cuando está completo. */
+    suspend fun bajarArchivo(id: String, destino: File): Unit = contestacion(pedido(url("v1", "archivos", id)).build()) { r ->
+        if (!r.isSuccessful) leer(r)
+        destino.parentFile.mkdirs()
+        val parcial = File.createTempFile("baja", null, destino.parentFile)
+        try {
+            parcial.outputStream().use { r.body.byteStream().copyTo(it) }
+            if (!parcial.renameTo(destino)) throw IOException("no se pudo guardar")
+        } finally {
+            parcial.delete()
+        }
+    }
+
+    /**
+     * Se puede cancelar: corta la conexión en vez de esperar a que termine.
+     * [leer] corre en el hilo de OkHttp, así la respuesta nunca queda abierta ni se cierra en el hilo principal.
+     */
+    private suspend fun <T> contestacion(req: Request, leer: (Response) -> T): T = suspendCancellableCoroutine { c ->
+        val llamada = http.newCall(req)
+        c.invokeOnCancellation { llamada.cancel() }
+        llamada.enqueue(object : Callback {
+            override fun onResponse(call: Call, response: Response) = c.resumeWith(runCatching { response.use(leer) })
+            override fun onFailure(call: Call, e: IOException) = c.resumeWithException(e as? NoSeLee ?: RedCaida(e.message ?: "red", e))
+        })
+    }
+
     /** Con [grabado], el audio ya está completo y se manda todo junto. */
     fun dictar(grabado: Boolean, alTexto: (String) -> Unit): ConexionDictado {
         val c = ConexionDictado()
@@ -199,12 +274,7 @@ class RedOlimpo(private val base: HttpUrl, private val token: String) {
 
     private suspend fun pedirElemento(req: Request): JsonElement? = withContext(Dispatchers.IO) {
         try {
-            http.newCall(req).execute().use { r ->
-                val texto = r.body?.string().orEmpty()
-                if (r.code == 401) throw SinPermiso()
-                if (!r.isSuccessful) throw ErrorApi(r.code, detalle(texto, r.code))
-                runCatching { Json.parseToJsonElement(texto) }.getOrNull()
-            }
+            http.newCall(req).execute().use(::leer)
         } catch (e: SinPermiso) {
             throw e
         } catch (e: ErrorApi) {
@@ -212,6 +282,13 @@ class RedOlimpo(private val base: HttpUrl, private val token: String) {
         } catch (e: IOException) {
             throw RedCaida(e.message ?: "red", e)
         }
+    }
+
+    private fun leer(r: Response): JsonElement? {
+        val texto = r.body.string()
+        if (r.code == 401) throw SinPermiso()
+        if (!r.isSuccessful) throw ErrorApi(r.code, detalle(texto, r.code))
+        return runCatching { Json.parseToJsonElement(texto) }.getOrNull()
     }
 
     fun urlEventos(desdeSeq: Long?): HttpUrl =

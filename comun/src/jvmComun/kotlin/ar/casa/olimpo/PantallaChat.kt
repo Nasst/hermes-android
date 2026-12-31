@@ -35,7 +35,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 @Composable
-fun PantallaChat(borrador: String, alEscribir: (String) -> Unit, alAbrirTarjeta: (String) -> Unit, alCargar: (String) -> Unit, alVerCharlas: (() -> Unit)?) {
+fun PantallaChat(borrador: String, alEscribir: (String) -> Unit, alAbrirTarjeta: (String) -> Unit, alCargar: (String) -> Unit, alVerArchivos: () -> Unit, alVerCharlas: (() -> Unit)?) {
     val chat = Nucleo.chat
     val alcance = rememberCoroutineScope()
     var enviando by remember { mutableStateOf(false) }
@@ -47,7 +47,8 @@ fun PantallaChat(borrador: String, alEscribir: (String) -> Unit, alAbrirTarjeta:
     LaunchedEffect(items.firstOrNull()?.clave) { if (lista.firstVisibleItemIndex <= 2) lista.scrollToItem(0) }
     LaunchedEffect(chat?.respondiendo) { if (chat?.respondiendo != true) cortando = false }
 
-    Column(Modifier.fillMaxSize()) {
+    val recibe = Nucleo.datos.archivos != null
+    Column(Modifier.fillMaxSize().then(if (recibe && Nucleo.envio == null) Modifier.soltarArchivos(Nucleo::adjuntar) else Modifier)) {
         if (alVerCharlas != null && !Nucleo.sinAsistente) BarraCharla(alVerCharlas)
         Box(Modifier.weight(1f).fillMaxWidth()) {
             if (items.isEmpty()) {
@@ -71,6 +72,7 @@ fun PantallaChat(borrador: String, alEscribir: (String) -> Unit, alAbrirTarjeta:
             Nucleo.datos.secretos.faltan.firstOrNull()?.let {
                 Pendiente(Ic.candado, stringResource(Res.string.chat_falta_secreto, nombreSecreto(it))) { alCargar(it) }
             }
+            if (Nucleo.datos.archivos?.pocoLugar == true) Pendiente(Ic.alerta, stringResource(Res.string.archivos_poco_lugar), alVerArchivos)
             if (chat?.respondiendo == true) {
                 Row(Modifier.fillMaxWidth().padding(start = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.size(8.dp).clip(RoundedCornerShape(50)).background(col.acc))
@@ -91,16 +93,23 @@ fun PantallaChat(borrador: String, alEscribir: (String) -> Unit, alAbrirTarjeta:
             if (chat?.estadoCabeza == "error") {
                 Txt(stringResource(Res.string.chat_error, chat.detalleCabeza ?: "—"), Modifier.padding(horizontal = 6.dp), tam = 14.0, color = col.danger, lineas = 4)
             }
-            error?.let { Txt(it, Modifier.padding(horizontal = 6.dp), tam = 14.0, color = col.danger) }
-            val puede = chat != null && !enviando && borrador.isNotBlank()
+            (error ?: Nucleo.errorEnvio)?.let { Txt(it, Modifier.padding(horizontal = 6.dp), tam = 14.0, color = col.danger) }
+            val adjuntos = Nucleo.adjuntos
+            val subiendo = Nucleo.envio != null
+            val puede = chat != null && !enviando && !subiendo && (borrador.isNotBlank() || adjuntos.isNotEmpty())
             val etiqueta = stringResource(Res.string.chat_escribir)
             val escrito by rememberUpdatedState(borrador)
             fun enviar() {
                 if (!puede) return
                 val texto = borrador.trim()
-                enviando = true
                 cortando = false
                 error = null
+                if (adjuntos.isNotEmpty()) {
+                    // El texto se queda a la vista hasta que sale junto con los archivos.
+                    Nucleo.mandarConAdjuntos(texto) { alEscribir("") }
+                    return
+                }
+                enviando = true
                 alEscribir("")
                 alcance.launch {
                     // Si falla, el texto vuelve al campo, delante de lo que se haya escrito mientras tanto.
@@ -121,6 +130,11 @@ fun PantallaChat(borrador: String, alEscribir: (String) -> Unit, alAbrirTarjeta:
                     Nucleo.soltarDictado()
                 }
             }
+            LaunchedEffect(Nucleo.textoCompartido) {
+                Nucleo.textoCompartido?.let { alEscribir(listOf(escrito, it).filter(String::isNotBlank).joinToString("\n")) }
+                Nucleo.textoCompartido = null
+            }
+            if (adjuntos.isNotEmpty()) FilaAdjuntos(adjuntos, bloqueado = subiendo)
             if (dictado != null) {
                 Dictando(dictado, borrador)
                 return@Column
@@ -128,10 +142,19 @@ fun PantallaChat(borrador: String, alEscribir: (String) -> Unit, alAbrirTarjeta:
             val foco = remember { FocusRequester() }
             if (ENTER_ENVIA) LaunchedEffect(Unit) { foco.requestFocus() }
             Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (recibe) BotonAdjuntar(!subiendo)
                 BasicTextField(
                     value = borrador,
                     onValueChange = alEscribir,
+                    readOnly = subiendo,
                     modifier = Modifier.weight(1f).focusRequester(foco).onPreviewKeyEvent {
+                        if (recibe && !subiendo && it.type == KeyEventType.KeyDown && it.key == Key.V && it.isCtrlPressed) {
+                            val pegados = archivosPegados()
+                            if (pegados.isNotEmpty()) {
+                                Nucleo.adjuntar(pegados)
+                                return@onPreviewKeyEvent true
+                            }
+                        }
                         val manda = ENTER_ENVIA && it.key == Key.Enter && !it.isShiftPressed
                         if (manda && it.type == KeyEventType.KeyDown) enviar()
                         manda
@@ -151,11 +174,17 @@ fun PantallaChat(borrador: String, alEscribir: (String) -> Unit, alAbrirTarjeta:
                         }
                     },
                 )
-                if (Nucleo.datos.dictado) BotonIcono(
+                if (Nucleo.datos.dictado && !subiendo) BotonIcono(
                     Ic.mic, stringResource(Res.string.dictado_empezar),
                     Modifier.clip(RoundedCornerShape(50)).background(col.soft), tam = 48.dp, toque = hablar,
                 )
-                if (!Nucleo.datos.dictado || borrador.isNotBlank()) BotonIcono(
+                if (subiendo) Box(
+                    Modifier.size(48.dp).clip(RoundedCornerShape(50)).background(col.soft).clickable { Nucleo.cancelarEnvio() },
+                    Alignment.Center,
+                ) {
+                    Girando(-1f, stringResource(Res.string.archivo_esperando), tam = 34.dp)
+                    Icono(Ic.parar, 18.dp, col.ink, desc = stringResource(Res.string.archivo_no_mandar))
+                } else if (!Nucleo.datos.dictado || borrador.isNotBlank() || adjuntos.isNotEmpty()) BotonIcono(
                     Ic.enviar, stringResource(Res.string.chat_enviar),
                     Modifier.clip(RoundedCornerShape(50)).background(if (puede) col.acc else col.soft),
                     color = if (puede) col.onacc else col.mut, tam = 48.dp,
@@ -227,7 +256,8 @@ fun Pendiente(icono: String, texto: String, toque: () -> Unit) = Row(
 private fun FilaChat(item: ItemChat, marcas: Map<String, Marca>?) {
     when (item) {
         is ItemChat.Mio -> Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.End) {
-            SelectionContainer {
+            item.archivos.forEach { FilaArchivo(it, Modifier.padding(start = 48.dp, bottom = 6.dp).widthIn(max = 320.dp), grande = true, conBotones = false) }
+            if (item.texto.isNotEmpty()) SelectionContainer {
                 Txt(
                     item.texto,
                     Modifier.padding(start = 48.dp).clip(RoundedCornerShape(20.dp)).background(col.line).padding(horizontal = 16.dp, vertical = 11.dp),
@@ -239,6 +269,9 @@ private fun FilaChat(item: ItemChat, marcas: Map<String, Marca>?) {
         is ItemChat.Suyo -> Column {
             SelectionContainer { MarkdownVista(item.texto) }
             if (marcas != null) Bandera(marcas[item.clave]) { Nucleo.marcar(item.clave, it) }
+        }
+        is ItemChat.Entrega -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            item.archivos.forEach { FilaArchivo(it, Modifier.widthIn(max = 420.dp), grande = true) }
         }
         is ItemChat.Pasos -> Column(verticalArrangement = Arrangement.spacedBy(6.dp)) { item.pasos.forEach { FilaPaso(it) } }
         is ItemChat.Aviso -> Nota(stringResource(Res.string.chat_aviso))
@@ -336,6 +369,12 @@ private fun FilaPaso(paso: PasoChat) {
             "tareas_guardar" -> stringResource(Res.string.paso_tareas_guardar)
             "agenda_borrar" -> stringResource(Res.string.paso_agenda_borrar)
             "agenda_deshacer" -> stringResource(Res.string.paso_agenda_deshacer)
+            "taller_ejecutar" -> stringResource(Res.string.paso_taller_ejecutar)
+            "imagen_ver" -> stringResource(Res.string.paso_imagen_ver)
+            "archivo_entregar" -> stringResource(Res.string.paso_archivo_entregar)
+            "archivos_buscar" -> stringResource(Res.string.paso_archivos_buscar)
+            "archivo_traer" -> stringResource(Res.string.paso_archivo_traer)
+            "mail_adjuntos" -> stringResource(Res.string.paso_mail_adjuntos)
             else -> paso.nombre // una herramienta nueva se muestra con su nombre
         }
         Txt(listOfNotNull(nombre, paso.detalle?.replace('\n', ' ')).joinToString(" · "), tam = 14.0, color = col.mut, lineas = 1)

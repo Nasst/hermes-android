@@ -7,7 +7,12 @@ import androidx.compose.ui.window.Notification
 import androidx.compose.ui.window.TrayState
 import ar.casa.olimpo.recursos.*
 import com.sun.jna.platform.win32.Crypt32Util
+import com.sun.jna.platform.win32.KnownFolders
+import com.sun.jna.platform.win32.Shell32Util
 import kotlinx.serialization.json.JsonObject
+import java.awt.Desktop
+import java.io.File
+import java.io.IOException
 import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.StandardCopyOption.ATOMIC_MOVE
@@ -80,6 +85,30 @@ class PlataformaEscritorio(private val carpeta: Path) : Plataforma {
             override fun leer(destino: ByteArray) = linea.read(destino, 0, destino.size)
             override fun close() = linea.close()
         }
+    }
+
+    override val carpetaTemporal: File = (carpeta / "archivos").toFile()
+
+    override fun abrirArchivo(archivo: File, tipo: String) {
+        deInternet(archivo)
+        try {
+            Desktop.getDesktop().open(archivo)
+        } catch (_: IOException) {
+            error(tx(Res.string.archivo_sin_programa))
+        }
+    }
+
+    override fun guardarEnDescargas(archivo: File, tipo: String): String {
+        val descargas = File(Shell32Util.getKnownFolderPath(KnownFolders.FOLDERID_Downloads))
+        val destino = nombreLibre(descargas, archivo.name)
+        archivo.copyTo(destino)
+        deInternet(destino)
+        return destino.name
+    }
+
+    /** La marca que pone un navegador: Office abre protegido y Windows avisa antes de ejecutar. */
+    private fun deInternet(archivo: File) {
+        runCatching { File(archivo.path + ":Zone.Identifier").writeText("[ZoneTransfer]\r\nZoneId=3\r\n") }
     }
 
     private fun avisar(destino: Destino, titulo: String, texto: String) {

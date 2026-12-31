@@ -90,6 +90,8 @@ object Nucleo {
 
     fun mensajeError(e: Throwable?): String = when (e) {
         is SinPermiso -> tx(Res.string.token_rechazado)
+        is NoSeLee -> tx(Res.string.archivo_no_se_lee)
+        is MuyGrande -> tx(Res.string.archivo_muy_grande, textoTamano(e.maximo))
         is ErrorApi -> if (e.codigo == 401) tx(Res.string.token_rechazado) else (e.message ?: tx(Res.string.error_http, e.codigo))
         is IOException -> tx(Res.string.error_red)
         else -> e?.message ?: tx(Res.string.error_red)
@@ -140,6 +142,7 @@ object Nucleo {
     }
 
     private fun limpiarEstadoLocal() {
+        soltarAdjuntos()
         detenerConexion()
         datos = EstadoDatos()
         ultimaActualizacion = null
@@ -155,6 +158,7 @@ object Nucleo {
     }
 
     fun cerrarSesion() {
+        soltarAdjuntos()
         detenerConexion()
         plataforma.borrarToken()
         plataforma.guardar("servidor" to null, "notificadas" to null, "chat_visto" to null, "charla" to null, "secretos_visto" to null, "marcas_pendientes" to null)
@@ -485,14 +489,110 @@ object Nucleo {
         if (visto == null || c.ultimoSeq > visto) plataforma.guardar("chat_visto" to c.ultimoSeq.toString())
     }
 
-    suspend fun escribir(texto: String) {
+    suspend fun escribir(texto: String, archivos: List<Archivo> = emptyList(), sesion: String? = chat?.sesionId) {
         val r = red ?: throw RedCaida("sin conexión")
-        val id = chat?.sesionId ?: throw RedCaida("sin conexión")
-        val mensaje = r.escribir(id, texto)
+        val id = sesion ?: throw RedCaida("sin conexión")
+        val mensaje = r.escribir(id, texto, archivos.map { it.id })
         // Se muestra enseguida; al tomarlo la cabeza pasa a ser una entrada con el mismo id.
         if (chat?.sesionId == id) chat = chat?.let { it.copy(pendientes = it.pendientes + mensaje, estadoCabeza = "idle", detalleCabeza = null) }
         refrescarChat()
     }
+
+    // ---- archivos
+
+    /** Lo que va a ir en el próximo mensaje. */
+    var adjuntos by androidx.compose.runtime.mutableStateOf(emptyList<Adjunto>())
+        private set
+    /** Texto que llegó desde otra app con «Compartir»; el chat lo pasa al campo. */
+    var textoCompartido by androidx.compose.runtime.mutableStateOf<String?>(null)
+    /** Un mensaje con archivos que espera a que terminen de subir. */
+    var envio by androidx.compose.runtime.mutableStateOf<Job?>(null)
+        private set
+    var errorEnvio by androidx.compose.runtime.mutableStateOf<String?>(null)
+
+    fun adjuntar(archivos: List<ArchivoLocal>) {
+        errorEnvio = null
+        adjuntos = adjuntos + archivos.map { Adjunto(it, { red }, datos.archivos?.maximo ?: Long.MAX_VALUE, alcance) }
+    }
+
+    fun sacarAdjunto(a: Adjunto) {
+        a.sacar()
+        adjuntos = adjuntos - a
+        errorEnvio = null
+    }
+
+    /**
+     * Manda el mensaje cuando terminó de subir todo. Si algo falla no sale nada, y los adjuntos quedan donde estaban.
+     * Va acá y no en la pantalla: se puede ir a mirar otra cosa mientras sube.
+     */
+    fun mandarConAdjuntos(texto: String, alMandado: () -> Unit) {
+        val sesion = chat?.sesionId ?: return
+        val van = adjuntos
+        if (envio != null || van.isEmpty()) return
+        errorEnvio = null
+        val trabajo = alcance.launch(start = CoroutineStart.LAZY) {
+            try {
+                if (van.map { it.esperar() }.all { it }) {
+                    // Ya empezó a salir: cancelar ahora podría perder el mensaje o mandarlo dos veces.
+                    withContext(NonCancellable) {
+                        escribir(texto, van.mapNotNull { it.archivo }, sesion)
+                        adjuntos = adjuntos - van.toSet()
+                        alMandado()
+                    }
+                } else errorEnvio = tx(Res.string.archivo_sin_subir)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Throwable) {
+                errorEnvio = mensajeError(e)
+            } finally {
+                envio = null
+            }
+        }
+        envio = trabajo // antes de arrancar: puede terminar en el momento
+        trabajo.start()
+    }
+
+    fun cancelarEnvio() { envio?.cancel() }
+
+    private fun soltarAdjuntos() {
+        envio?.cancel()
+        adjuntos.forEach { it.sacar() }
+        adjuntos = emptyList()
+        errorEnvio = null
+        vistas.clear()
+        if (::plataforma.isInitialized) plataforma.carpetaTemporal.deleteRecursively()
+    }
+
+    suspend fun listarArchivos(): List<Archivo> = (red ?: throw RedCaida("sin conexión")).archivos().lista("archivos").mapNotNull(::archivoDe)
+
+    suspend fun borrarArchivo(id: String) {
+        (red ?: throw RedCaida("sin conexión")).borrarArchivo(id)
+        vistas.remove(id)
+        java.io.File(plataforma.carpetaTemporal, id).deleteRecursively()
+        refrescarAhora()
+    }
+
+    private val vistas = object : LinkedHashMap<String, ByteArray>(16, 0.75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, ByteArray>?) = size > 40
+    }
+
+    /** Nula si no se pudo traer: se muestra como un archivo cualquiera. */
+    suspend fun vista(id: String): ByteArray? = vistas[id]
+        ?: try { red?.vista(id)?.also { vistas[id] = it } } catch (_: IOException) { null }
+
+    private suspend fun bajar(a: Archivo): java.io.File {
+        val destino = java.io.File(java.io.File(plataforma.carpetaTemporal, nombreDeArchivo(a.id)), nombreDeArchivo(a.nombre))
+        if (!destino.isFile || destino.length() != a.tamano) (red ?: throw RedCaida("sin conexión")).bajarArchivo(a.id, destino)
+        return destino
+    }
+
+    suspend fun abrirArchivo(a: Archivo) = bajar(a).let { plataforma.abrirArchivo(it, a.tipo) }
+
+    /** Devuelve con qué nombre quedó en Descargas. */
+    suspend fun guardarArchivo(a: Archivo): String = bajar(a).let { withContext(Dispatchers.IO) { plataforma.guardarEnDescargas(it, a.tipo) } }
+
+    val puedeCompartir: Boolean get() = plataforma.compartir != null
+    suspend fun compartirArchivo(a: Archivo) { bajar(a).let { plataforma.compartir?.invoke(it, a.tipo) } }
 
     suspend fun abortar() {
         val r = red ?: throw RedCaida("sin conexión")

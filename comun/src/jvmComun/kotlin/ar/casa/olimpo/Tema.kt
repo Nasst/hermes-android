@@ -138,6 +138,10 @@ object Ic {
     const val check = "M5 12.5l4.5 4.5L19 7.5"
     const val x = "M6 6l12 12M18 6L6 18"
     const val rayo = "M13 2L4 14h7l-1 8 9-12h-7z"
+    const val clip = "M19 11l-7.6 7.6a4.6 4.6 0 0 1-6.5-6.5l8-8a3.1 3.1 0 0 1 4.4 4.4l-7.9 7.9a1.5 1.5 0 0 1-2.2-2.2l7-7"
+    const val bajar = "M12 4v11M7 10.5l5 5 5-5M5 20h14"
+    const val compartir = "M12 15V4M7.5 8L12 3.5 16.5 8M6 12H5v8.5h14V12h-1"
+    const val parar = "M8 8h8v8H8z"
     const val bandera = "M6 21V4h12l-3 4.5L18 13H6"
     const val escudo = "M12 3l7.5 3v5.5c0 4.5-3 8-7.5 9.5-4.5-1.5-7.5-5-7.5-9.5V6z"
 }

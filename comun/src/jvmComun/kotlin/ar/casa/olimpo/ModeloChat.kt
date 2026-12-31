@@ -110,17 +110,24 @@ data class PasoChat(val nombre: String, val detalle: String?, val estado: Estado
 sealed interface ItemChat {
     val clave: String
 
-    data class Mio(override val clave: String, val texto: String, val enCamino: Boolean) : ItemChat
+    data class Mio(override val clave: String, val texto: String, val enCamino: Boolean, val archivos: List<Archivo> = emptyList()) : ItemChat
     data class Suyo(override val clave: String, val texto: String) : ItemChat
+    /** Archivos que hizo el asistente. */
+    data class Entrega(override val clave: String, val archivos: List<Archivo>) : ItemChat
     data class Pasos(override val clave: String, val pasos: List<PasoChat>) : ItemChat
     data class Aviso(override val clave: String) : ItemChat
     data class Corte(override val clave: String) : ItemChat
     data class Resumen(override val clave: String) : ItemChat
 }
 
+private fun archivosDe(datos: JsonObject) = datos.lista("archivos").mapNotNull(::archivoDe)
+
+private fun sobre(resultado: String?): JsonObject? =
+    resultado?.let { runCatching { Json.parseToJsonElement(it) as? JsonObject }.getOrNull() }
+
 private fun estadoPaso(resultado: String?): EstadoPaso {
     if (resultado == null) return EstadoPaso.EN_CURSO
-    val sobre = runCatching { Json.parseToJsonElement(resultado) as? JsonObject }.getOrNull()
+    val sobre = sobre(resultado)
     val interno = sobre?.obj("resultado")?.txt("estado")
     return when {
         sobre?.txt("estado") == "error" -> EstadoPaso.FALLO
@@ -138,7 +145,7 @@ fun itemsChat(chat: ChatDatos): List<ItemChat> {
         val id = entry.txt("entry_id") ?: continue
         val datos = entry.obj("datos") ?: continue
         when (entry.txt("rol")) {
-            "usuario" -> items += if (datos.txt("origen") == "santiago") ItemChat.Mio(id, datos.txt("texto").orEmpty(), false) else ItemChat.Aviso(id)
+            "usuario" -> items += if (datos.txt("origen") == "santiago") ItemChat.Mio(id, datos.txt("texto").orEmpty(), false, archivosDe(datos)) else ItemChat.Aviso(id)
             "asistente" -> {
                 val texto = datos.txt("texto").orEmpty().trim()
                 if (texto.isNotEmpty()) items += ItemChat.Suyo(id, texto)
@@ -150,13 +157,16 @@ fun itemsChat(chat: ChatDatos): List<ItemChat> {
                     val previo = items.lastOrNull() as? ItemChat.Pasos
                     if (previo != null) items[items.lastIndex] = previo.copy(pasos = previo.pasos + pasos) else items += ItemChat.Pasos("$id:pasos", pasos)
                 }
+                val entregados = datos.lista("llamadas").filter { it.txt("nombre") == "archivo_entregar" }
+                    .mapNotNull { ll -> sobre(resultados["$id:${ll.txt("id")}"])?.obj("resultado")?.obj("archivo")?.let(::archivoDe) }
+                if (entregados.isNotEmpty()) items += ItemChat.Entrega("$id:archivos", entregados)
             }
             "aborto" -> items += ItemChat.Corte(id)
             "resumen" -> items += ItemChat.Resumen(id)
         }
     }
     val vistos = chat.entries.mapNotNull { it.txt("entry_id") }.toSet()
-    chat.pendientes.filter { it.txt("id") !in vistos }.forEach { items += ItemChat.Mio(it.txt("id").orEmpty(), it.txt("texto").orEmpty(), true) }
+    chat.pendientes.filter { it.txt("id") !in vistos }.forEach { items += ItemChat.Mio(it.txt("id").orEmpty(), it.txt("texto").orEmpty(), true, archivosDe(it)) }
     return items
 }
 

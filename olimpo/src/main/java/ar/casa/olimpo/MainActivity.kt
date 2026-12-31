@@ -3,6 +3,7 @@ package ar.casa.olimpo
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -53,6 +54,19 @@ class MainActivity : ComponentActivity() {
         if (intent?.action == ACCION_ABRIR_TARJETA) {
             intent.getStringExtra(EXTRA_TARJETA)?.let { tarjetaEntrante = it }
         }
+        // Al volver desde las apps recientes, Android entrega otra vez lo último que se compartió.
+        val repetido = (intent?.flags ?: 0) and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0
+        if (!repetido && (intent?.action == Intent.ACTION_SEND || intent?.action == Intent.ACTION_SEND_MULTIPLE)) compartido(intent)
+    }
+
+    private fun compartido(intent: Intent) {
+        val uris = if (intent.action == Intent.ACTION_SEND) listOfNotNull(intent.getParcelableExtra(Intent.EXTRA_STREAM, Uri::class.java))
+        else intent.getParcelableArrayListExtra(Intent.EXTRA_STREAM, Uri::class.java).orEmpty()
+        // Otra app no puede hacerle leer a esta sus propios archivos.
+        val ajenos = uris.filter { it.scheme == "content" && it.authority?.startsWith(packageName) != true }
+        if (ajenos.isNotEmpty()) Nucleo.adjuntar(ajenos.map { archivoLocal(this, it) })
+        intent.getStringExtra(Intent.EXTRA_TEXT)?.let { Nucleo.textoCompartido = it }
+        abrirChat = true
     }
 
     override fun onStart() {

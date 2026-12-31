@@ -2,16 +2,25 @@ package ar.casa.olimpo
 
 import android.app.KeyguardManager
 import android.annotation.SuppressLint
+import android.content.ActivityNotFoundException
+import android.content.ContentValues
 import android.content.Context
+import android.content.Intent
 import android.hardware.biometrics.BiometricManager.Authenticators
 import android.hardware.biometrics.BiometricPrompt
 import android.media.AudioFormat
 import android.media.AudioRecord
 import android.media.MediaRecorder
 import android.os.CancellationSignal
+import android.os.Environment
+import android.provider.MediaStore
+import android.provider.OpenableColumns
+import androidx.core.content.FileProvider
 import ar.casa.olimpo.recursos.*
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.serialization.json.JsonObject
+import java.io.File
+import java.io.IOException
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 
@@ -83,6 +92,46 @@ class PlataformaAndroid(private val app: Context) : Plataforma {
             override fun leer(destino: ByteArray) = r.read(destino, 0, destino.size)
             override fun close() = r.release()
         }
+    }
+
+    override val carpetaTemporal: File by lazy { File(app.cacheDir, "archivos") }
+
+    private fun uri(archivo: File) = FileProvider.getUriForFile(app, autoridadArchivos(app), archivo)
+
+    override fun abrirArchivo(archivo: File, tipo: String) {
+        val ver = Intent(Intent.ACTION_VIEW).setDataAndType(uri(archivo), tipo)
+            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
+        try {
+            app.startActivity(ver)
+        } catch (_: ActivityNotFoundException) {
+            error(tx(Res.string.archivo_sin_programa))
+        }
+    }
+
+    override fun guardarEnDescargas(archivo: File, tipo: String): String {
+        val datos = ContentValues().apply {
+            put(MediaStore.MediaColumns.DISPLAY_NAME, archivo.name)
+            put(MediaStore.MediaColumns.MIME_TYPE, tipo)
+            put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS)
+            put(MediaStore.MediaColumns.IS_PENDING, 1)
+        }
+        val r = app.contentResolver
+        val destino = r.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, datos) ?: throw IllegalStateException(tx(Res.string.error_red))
+        try {
+            (r.openOutputStream(destino) ?: throw IOException()).use { salida -> archivo.inputStream().use { it.copyTo(salida) } }
+            r.update(destino, ContentValues().apply { put(MediaStore.MediaColumns.IS_PENDING, 0) }, null, null)
+        } catch (e: IOException) {
+            r.delete(destino, null, null)
+            throw e
+        }
+        return r.query(destino, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { if (it.moveToFirst()) it.getString(0) else null } ?: archivo.name
+    }
+
+    override val compartir = { archivo: File, tipo: String ->
+        val mandar = Intent(Intent.ACTION_SEND).setType(tipo).putExtra(Intent.EXTRA_STREAM, uri(archivo))
+            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        mandar.clipData = android.content.ClipData.newRawUri(null, uri(archivo)) // para que el menú muestre la miniatura
+        app.startActivity(Intent.createChooser(mandar, null).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
     }
 
     override fun cancelarTarjeta(id: String) = AvisosOlimpo.cancelarTarjeta(app, id)

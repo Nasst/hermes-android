@@ -9,6 +9,7 @@ import org.jetbrains.compose.resources.ExperimentalResourceApi
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.getPluralString
 import org.jetbrains.compose.resources.getString
+import java.io.File
 
 /** Lo que cada sistema hace a su manera. */
 interface Plataforma {
@@ -28,6 +29,15 @@ interface Plataforma {
 
     /** Falla si no hay micrófono o no se puede usar. */
     fun abrirMicrofono(): Microfono
+
+    /** Donde quedan las copias para abrir o compartir; el sistema las puede borrar. */
+    val carpetaTemporal: File
+    /** Con el programa que corresponda. Falla si no hay ninguno. */
+    fun abrirArchivo(archivo: File, tipo: String)
+    /** Copia a Descargas y devuelve con qué nombre quedó. */
+    fun guardarEnDescargas(archivo: File, tipo: String): String
+    /** Nulo si el sistema no tiene un menú para compartir. */
+    val compartir: ((File, String) -> Unit)? get() = null
 
     /** Cambió si hay que seguir conectado con la app cerrada. */
     fun ajustarSegundoPlano()
