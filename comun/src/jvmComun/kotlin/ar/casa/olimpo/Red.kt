@@ -84,10 +84,11 @@ class RedOlimpo(private val base: HttpUrl, private val token: String) {
     suspend fun sesion(id: String, desdeSeq: Long): JsonObject =
         pedir(pedido(url("v1", "sesiones", id, query = mapOf("desde_seq" to desdeSeq.toString()))).build())
 
-    /** Con el mismo [id], Olimpo lo toma una sola vez: si no se supo si llegó, se puede mandar de nuevo. */
-    suspend fun escribir(sesion: String, texto: String, archivos: List<String> = emptyList(), id: String? = null): JsonObject {
+    /** Con el mismo [id], Olimpo lo toma una sola vez: si no se supo si llegó, se puede mandar de nuevo. [demoraSeg]: cuánto hace del primer intento. */
+    suspend fun escribir(sesion: String, texto: String, archivos: List<String> = emptyList(), id: String? = null, demoraSeg: Long = 0): JsonObject {
         val cuerpo = buildJsonObject {
             if (id != null) put("id", id)
+            if (demoraSeg > 0) put("demora_seg", demoraSeg)
             put("texto", texto)
             if (archivos.isNotEmpty()) putJsonArray("archivos") { archivos.forEach { add(it) } }
         }

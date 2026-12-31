@@ -135,7 +135,10 @@ fun PantallaChat(borrador: String, alEscribir: (String) -> Unit, alAbrirTarjeta:
                 if (recibe) BotonAdjuntar(!subiendo)
                 BasicTextField(
                     value = borrador,
-                    onValueChange = alEscribir,
+                    onValueChange = {
+                        if (it.isBlank()) Nucleo.olvidarIntento()
+                        alEscribir(it)
+                    },
                     readOnly = subiendo,
                     modifier = Modifier.weight(1f).focusRequester(foco).onPreviewKeyEvent {
                         if (recibe && !subiendo && it.type == KeyEventType.KeyDown && it.key == Key.V && it.isCtrlPressed) {

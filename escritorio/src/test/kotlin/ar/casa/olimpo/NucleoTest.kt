@@ -23,6 +23,7 @@ class NucleoTest {
     private val http = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0).apply { executor = hilos }
     private val mensajes = CopyOnWriteArrayList<Pair<String, String>>()
     private val eventos = CopyOnWriteArrayList<Long>()
+    private val demoras = CopyOnWriteArrayList<Long>()
     @Volatile private var demora = 0L
     @Volatile private var perderRespuesta = false
     @Volatile private var andan = true
@@ -37,6 +38,7 @@ class NucleoTest {
     private fun recibir(x: HttpExchange) {
         val m = Json.parseToJsonElement(x.requestBody.readBytes().decodeToString()).jsonObject
         val id = m.txt("id")!!
+        demoras += m.txt("demora_seg")?.toLong() ?: 0
         if (mensajes.none { it.first == id }) mensajes += id to m.txt("texto")!!
         Thread.sleep(demora)
         if (perderRespuesta) x.dar("{}", 502) else x.dar("""{"id":"$id","sesion_id":"s1","texto":"${m.txt("texto")}"}""")
@@ -124,14 +126,18 @@ class NucleoTest {
         p.cuadros(5)
         assertEquals("comprar pan", p.borrador)
         assertNotNull(Nucleo.errorEnvio)
+        assertTrue("queda por si se cierra la app", (carpeta.root.walk().filter { it.isFile }.any { "comprar pan" in it.readText() }))
         perderRespuesta = false
+        delay(1100)
         p.enter()
         hasta { Nucleo.envio == null }
         assertEquals(1, mensajes.size)
+        assertTrue("$demoras", demoras[0] == 0L && demoras[1] >= 1)
         p.borrador = "comprar pan" // ahora sí es otro
         p.cuadros(5)
         p.enter()
         hasta { mensajes.size == 2 && Nucleo.envio == null }
+        assertEquals(0L, demoras.last())
         p.cerrar()
     }
 

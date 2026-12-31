@@ -7,7 +7,10 @@ import androidx.compose.runtime.snapshotFlow
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.dropWhile
 import kotlinx.coroutines.flow.first
+import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import java.io.IOException
 
@@ -78,6 +81,7 @@ object Nucleo {
         segundoPlano = p.leer("segundo_plano") != "false"
         charla = p.leer("charla")
         marcasPendientes = marcasDeTexto(p.leer("marcas_pendientes"))
+        intento = intentoDeTexto(p.leer("intento"))
         notificadas.clear()
         notificadas.addAll(p.leer("notificadas").orEmpty().split("\n").filter { it.isNotEmpty() })
         tieneToken = leerToken() != null
@@ -500,18 +504,30 @@ object Nucleo {
         if (visto == null || c.ultimoSeq > visto) plataforma.guardar("chat_visto" to c.ultimoSeq.toString())
     }
 
-    /** Lo último que no se supo si llegó: si se manda igual otra vez, va con el mismo id. */
-    private var dudoso: Pair<List<Any>, String>? = null
+    /** Un mensaje que todavía no se sabe si llegó. Al mandarlo igual otra vez va con el mismo id, y Olimpo sabe desde cuándo se intenta. */
+    private data class Intento(val sesion: String, val texto: String, val van: List<Adjunto>, val id: String, val desde: Long)
+    private var intento: Intento? = null
+        set(v) {
+            field = v
+            // El texto sin mandar puede sobrevivir a que Android cierre la app; los adjuntos, no.
+            if (::plataforma.isInitialized) plataforma.guardar("intento" to v?.takeIf { it.van.isEmpty() }?.let {
+                buildJsonObject { put("sesion", it.sesion); put("texto", it.texto); put("id", it.id); put("desde", it.desde) }.toString()
+            })
+        }
 
-    private suspend fun escribir(texto: String, archivos: List<Archivo> = emptyList(), sesion: String? = chat?.sesionId) {
+    private fun intentoDeTexto(texto: String?): Intento? =
+        (runCatching { Json.parseToJsonElement(texto.orEmpty()) }.getOrNull() as? JsonObject)?.let {
+            Intento(it.txt("sesion") ?: return null, it.txt("texto") ?: return null, emptyList(), it.txt("id") ?: return null, it.txt("desde")?.toLongOrNull() ?: return null)
+        }
+
+    /** Se borró lo que no había salido: si vuelve a escribir lo mismo, es otro mensaje. */
+    fun olvidarIntento() { if (envio == null && intento != null) intento = null }
+
+    private suspend fun escribir(i: Intento, archivos: List<Archivo>) {
         val r = red ?: throw RedCaida("sin conexión")
-        val id = sesion ?: throw RedCaida("sin conexión")
-        val ids = archivos.map { it.id }
-        val esto = listOf(id, texto, ids)
-        val idMensaje = dudoso?.takeIf { it.first == esto }?.second ?: "cmd_${java.util.UUID.randomUUID()}"
-        dudoso = esto to idMensaje
-        val mensaje = r.escribir(id, texto, ids, idMensaje)
-        dudoso = null
+        val id = i.sesion
+        val mensaje = r.escribir(id, i.texto, archivos.map { it.id }, i.id, (System.currentTimeMillis() - i.desde).coerceAtLeast(0) / 1000)
+        intento = null
         // Se muestra enseguida; al tomarlo la cabeza pasa a ser una entrada con el mismo id.
         if (chat?.sesionId == id) chat = chat?.let { it.copy(pendientes = it.pendientes.filter { p -> p.txt("id") != mensaje.txt("id") } + mensaje, estadoCabeza = "idle", detalleCabeza = null) }
         refrescarChat()
@@ -556,13 +572,16 @@ object Nucleo {
         if (envio != null || (texto.isBlank() && van.isEmpty())) return
         errorEnvio = null
         subiendo = van.isNotEmpty()
+        val i = intento?.takeIf { it.sesion == sesion && it.texto == texto && it.van == van }
+            ?: Intento(sesion, texto, van, "cmd_${java.util.UUID.randomUUID()}", System.currentTimeMillis())
+        intento = i
         if (van.isEmpty()) vaciar()
         val trabajo = alcance.launch(start = CoroutineStart.LAZY) {
             try {
                 if (van.map { it.esperar() }.all { it }) {
                     // Ya empezó a salir: cancelar ahora podría perder el mensaje o mandarlo dos veces.
                     withContext(NonCancellable) {
-                        escribir(texto, van.mapNotNull { it.archivo }, sesion)
+                        escribir(i, van.mapNotNull { it.archivo })
                         adjuntos = adjuntos - van.toSet()
                         if (van.isNotEmpty()) vaciar()
                     }
@@ -581,7 +600,10 @@ object Nucleo {
         trabajo.start()
     }
 
-    fun cancelarEnvio() { envio?.cancel() }
+    fun cancelarEnvio() {
+        envio?.cancel()
+        envio?.invokeOnCompletion { alcance.launch { olvidarIntento() } } // lo frenó a propósito: no es una demora
+    }
 
     private fun soltarAdjuntos() {
         envio?.cancel()
@@ -589,7 +611,7 @@ object Nucleo {
         adjuntos = emptyList()
         errorEnvio = null
         textoDevuelto = null
-        dudoso = null
+        intento = null
         vistas.clear()
         if (::plataforma.isInitialized) plataforma.carpetaTemporal.deleteRecursively()
     }
