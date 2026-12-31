@@ -380,6 +380,7 @@ private fun IconoPaso(estado: EstadoPaso) = when (estado) {
 private fun textoPaso(paso: PasoChat): String {
     val nombre = when (paso.nombre) {
         "leer_url" -> stringResource(Res.string.paso_leer_url)
+        "web_buscar" -> stringResource(Res.string.paso_web_buscar)
         "ejecutar" -> stringResource(Res.string.paso_ejecutar)
         "permisos_pedir" -> stringResource(Res.string.paso_permisos_pedir)
         "permisos_ver" -> stringResource(Res.string.paso_permisos_ver)

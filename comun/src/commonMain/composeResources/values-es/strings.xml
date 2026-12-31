@@ -30,7 +30,7 @@
     <string name="aprobar">Aprobar</string>
     <string name="detalle_titulo">Revisar tarjeta</string>
     <string name="datos_tecnicos">Datos técnicos · generados por Olimpo</string>
-    <string name="motivo_asistente">Motivo del asistente (texto suyo, no confiable)</string>
+    <string name="motivo_asistente">Motivo de Atenea (texto suyo, no confiable)</string>
     <string name="ver_json">Ver JSON completo</string>
     <string name="ocultar_json">Ocultar JSON completo</string>
     <string name="tarjeta_incompleta">Esta versión no puede mostrar la tarjeta completa, así que no se puede aprobar.</string>
@@ -80,7 +80,7 @@
     <string name="tipo_acciones">Acción</string>
     <string name="tipo_entorno">Entorno</string>
     <string name="tipo_desconocido">Tipo %1$s</string>
-    <string name="motivo_corto">Asistente: %1$s</string>
+    <string name="motivo_corto">Atenea: %1$s</string>
     <string name="campo_operacion">Operación</string>
     <string name="campo_alcance">Alcance</string>
     <string name="campo_resumen">Resumen</string>
@@ -203,7 +203,7 @@
     <string name="marca_sacar">Sacar la marca</string>
     <string name="marca_comentario">¿Qué estuvo mal?</string>
     <string name="marca_guardar">Guardar</string>
-    <string name="chat_vacio">Escribile al asistente para empezar.</string>
+    <string name="chat_vacio">Escribile a Atenea para empezar.</string>
     <string name="chat_cargando">Cargando la conversación…</string>
     <string name="chat_sin_asistente">Este Olimpo todavía no tiene un asistente.</string>
     <string name="chat_escribir">Escribí un mensaje</string>
@@ -214,11 +214,12 @@
     <string name="chat_cortando">Cortando…</string>
     <string name="chat_cortada">Cortaste la respuesta</string>
     <string name="chat_resumida">Se resumió la conversación anterior</string>
-    <string name="chat_aviso">Olimpo le avisó el resultado al asistente</string>
-    <string name="chat_error">El asistente no pudo responder: %1$s</string>
-    <string name="canal_respuestas">Respuestas del asistente</string>
+    <string name="chat_aviso">Olimpo le avisó el resultado a Atenea</string>
+    <string name="chat_error">Atenea no pudo responder: %1$s</string>
+    <string name="canal_respuestas">Respuestas de Atenea</string>
     <string name="notif_respuesta">Olimpo te respondió</string>
     <string name="paso_leer_url">Leer página</string>
+    <string name="paso_web_buscar">Buscar en la web</string>
     <string name="paso_ejecutar">Ejecutar acción</string>
     <string name="paso_permisos_pedir">Pedir permiso</string>
     <string name="paso_permisos_ver">Ver permisos y hora</string>
@@ -270,7 +271,7 @@
     <string name="charlas_ver_archivadas">Ver archivadas</string>
     <string name="charlas_ver_activas">Volver a las activas</string>
     <string name="memoria">Memoria</string>
-    <string name="memoria_ayuda">Lo que el asistente recuerda de tus charlas, del más nuevo al más viejo. Se guarda solo cuando una charla queda quieta unos minutos. Tocá algo para borrarlo.</string>
+    <string name="memoria_ayuda">Lo que Atenea recuerda de tus charlas, del más nuevo al más viejo. Se guarda solo cuando una charla queda quieta unos minutos. Tocá algo para borrarlo.</string>
     <string name="memoria_vacia">Todavía no guardó nada.</string>
     <string name="memoria_borrar">Borrar</string>
     <string name="memoria_terminados">Ya no vale</string>
@@ -283,7 +284,7 @@
     <string name="paso_charlas_buscar">Buscar en otras charlas</string>
     <string name="secreto_mail_direccion">Dirección de mail</string>
     <string name="secreto_mail_clave">Clave del mail</string>
-    <string name="secreto_mail_clave_ayuda">En Gmail es una «contraseña de aplicación», no la de tu cuenta. Con la dirección y esta clave, el asistente ya puede leer mails.</string>
+    <string name="secreto_mail_clave_ayuda">En Gmail es una «contraseña de aplicación», no la de tu cuenta. Con la dirección y esta clave, Atenea ya puede leer mails.</string>
     <string name="campo_cc">Copia</string>
     <string name="campo_asunto">Asunto</string>
     <string name="campo_atencion">Atención</string>
@@ -291,7 +292,7 @@
     <string name="secreto_agenda_clave">Clave del calendario y las tareas</string>
     <string name="secreto_agenda_clave_ayuda">Inventá una larga y usala también en tus apps. Si cambiás el usuario o la contraseña, cambialos también ahí.</string>
     <string name="agenda">Calendario y tareas</string>
-    <string name="agenda_ayuda">Lo que prendas lo puede usar el asistente: ver, anotar, cambiar y borrar sin pedirte permiso. Todo se puede deshacer.</string>
+    <string name="agenda_ayuda">Lo que prendas lo puede usar Atenea: ver, anotar, cambiar y borrar sin pedirte permiso. Todo se puede deshacer.</string>
     <string name="agenda_calendario">Calendario</string>
     <string name="agenda_tareas">Tareas</string>
     <string name="secreto_mail">Mail</string>
@@ -304,7 +305,7 @@
     <string name="paso_agenda_borrar">Borrar del calendario o las tareas</string>
     <string name="paso_agenda_deshacer">Deshacer un cambio</string>
     <string name="conexiones">Conexiones</string>
-    <string name="conexiones_ayuda">Lo que el asistente puede usar. Tocá una para cargar sus datos. Apagarla no los borra.</string>
+    <string name="conexiones_ayuda">Lo que Atenea puede usar. Tocá una para cargar sus datos. Apagarla no los borra.</string>
     <string name="conexion_sin_conectar">Sin conectar: faltan los datos</string>
     <string name="conexion_conectado">Conectado</string>
     <string name="conexion_apagada">Apagado</string>
@@ -332,7 +333,7 @@
     <string name="dictado_sin_microfono">No se pudo usar el micrófono.</string>
     <string name="secreto_openrouter">Clave de OpenRouter (dictado)</string>
     <string name="archivos">Archivos</string>
-    <string name="archivos_ayuda">Lo que mandaste, lo que te hizo el asistente y los adjuntos de tus mails que usó. Ocupan %1$s. Se guardan hasta que los borres.</string>
+    <string name="archivos_ayuda">Lo que mandaste, lo que te hizo Atenea y los adjuntos de tus mails que usó. Ocupan %1$s. Se guardan hasta que los borres.</string>
     <string name="archivos_vacio">Todavía no hay archivos.</string>
     <string name="archivos_poco_lugar">Queda poco lugar en el disco de Olimpo. Borrá archivos que no necesites.</string>
     <string name="archivo_adjuntar">Adjuntar</string>
@@ -351,11 +352,11 @@
     <string name="archivo_guardado">Guardado en Descargas: %1$s</string>
     <string name="archivo_compartir">Compartir</string>
     <string name="archivo_sin_programa">No hay ninguna aplicación para abrirlo. Podés guardarlo.</string>
-    <string name="archivo_del_asistente">Del asistente</string>
+    <string name="archivo_del_asistente">De Atenea</string>
     <string name="archivo_de_mail">De un mail</string>
     <string name="archivo_borrar">Borrar</string>
     <string name="archivo_borrar_titulo">¿Borrar %1$s?</string>
-    <string name="archivo_borrar_aviso">Se borran el original y la copia que usó el asistente. No se puede deshacer.</string>
+    <string name="archivo_borrar_aviso">Se borran el original y la copia que usó Atenea. No se puede deshacer.</string>
     <string name="paso_taller_ejecutar">Trabajar con archivos</string>
     <string name="paso_imagen_ver">Mirar imagen</string>
     <string name="paso_archivo_entregar">Entregar archivo</string>
