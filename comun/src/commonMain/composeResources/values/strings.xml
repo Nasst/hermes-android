@@ -363,4 +363,8 @@
     <string name="paso_archivo_traer">Fetch file</string>
     <string name="paso_mail_adjuntos">Open attachments</string>
     <string name="archivo_no_se_lee">Couldn’t read it. Tap to retry, or attach it with the clip.</string>
+    <plurals name="chat_herramientas">
+        <item quantity="one">%1$d tool</item>
+        <item quantity="other">%1$d tools</item>
+    </plurals>
 </resources>

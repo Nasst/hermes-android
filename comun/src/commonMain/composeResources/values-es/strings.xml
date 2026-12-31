@@ -363,4 +363,8 @@
     <string name="paso_archivo_traer">Traer archivo</string>
     <string name="paso_mail_adjuntos">Abrir adjuntos</string>
     <string name="archivo_no_se_lee">No se pudo leer. Tocá para reintentar o adjuntalo con el clip.</string>
+    <plurals name="chat_herramientas">
+        <item quantity="one">%1$d herramienta</item>
+        <item quantity="other">%1$d herramientas</item>
+    </plurals>
 </resources>

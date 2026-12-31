@@ -25,6 +25,7 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.input.key.*
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
@@ -61,7 +62,7 @@ fun PantallaChat(borrador: String, alEscribir: (String) -> Unit, alAbrirTarjeta:
                     Modifier.fillMaxSize(), state = lista, reverseLayout = true,
                     contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
-                ) { items(items, key = { it.clave }) { FilaChat(it, marcas) } }
+                ) { items(items, key = { it.clave }) { FilaChat(it, marcas, chat?.respondiendo == true) } }
             }
         }
         Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -253,7 +254,8 @@ fun Pendiente(icono: String, texto: String, toque: () -> Unit) = Row(
 }
 
 @Composable
-private fun FilaChat(item: ItemChat, marcas: Map<String, Marca>?) {
+private fun FilaChat(item: ItemChat, marcas: Map<String, Marca>?, respondiendo: Boolean) {
+    val marca = @Composable { if (marcas != null) Bandera(marcas[item.clave]) { Nucleo.marcar(item.clave, it) } }
     when (item) {
         is ItemChat.Mio -> Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.End) {
             item.archivos.forEach { FilaArchivo(it, Modifier.padding(start = 48.dp, bottom = 6.dp).widthIn(max = 320.dp), grande = true, conBotones = false) }
@@ -268,12 +270,12 @@ private fun FilaChat(item: ItemChat, marcas: Map<String, Marca>?) {
         }
         is ItemChat.Suyo -> Column {
             SelectionContainer { MarkdownVista(item.texto) }
-            if (marcas != null) Bandera(marcas[item.clave]) { Nucleo.marcar(item.clave, it) }
+            marca()
         }
         is ItemChat.Entrega -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             item.archivos.forEach { FilaArchivo(it, Modifier.widthIn(max = 420.dp), grande = true) }
         }
-        is ItemChat.Pasos -> Column(verticalArrangement = Arrangement.spacedBy(6.dp)) { item.pasos.forEach { FilaPaso(it) } }
+        is ItemChat.Punto -> FilaPunto(item, respondiendo, marca)
         is ItemChat.Aviso -> Nota(stringResource(Res.string.chat_aviso))
         is ItemChat.Corte -> Nota(stringResource(Res.string.chat_cortada))
         is ItemChat.Resumen -> Nota(stringResource(Res.string.chat_resumida))
@@ -341,42 +343,74 @@ private fun OpcionMarca(texto: String, elegida: Boolean, toque: () -> Unit) = Bo
 @Composable
 private fun Nota(texto: String) = Box(Modifier.fillMaxWidth(), Alignment.Center) { Txt(texto, tam = 13.0, color = col.mut) }
 
+/** Lo que contó el asistente queda a la vista; las herramientas que usó, plegadas abajo. */
 @Composable
-private fun FilaPaso(paso: PasoChat) {
-    val (icono, color) = when (paso.estado) {
-        EstadoPaso.EN_CURSO -> Ic.reloj to col.acc
-        EstadoPaso.LISTO -> Ic.check to col.mut
-        EstadoPaso.ESPERA -> Ic.candado to col.acc
-        EstadoPaso.FALLO -> Ic.x to col.mut
-    }
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Icono(icono, 16.dp, color)
-        val nombre = when (paso.nombre) {
-            "leer_url" -> stringResource(Res.string.paso_leer_url)
-            "ejecutar" -> stringResource(Res.string.paso_ejecutar)
-            "permisos_pedir" -> stringResource(Res.string.paso_permisos_pedir)
-            "permisos_ver" -> stringResource(Res.string.paso_permisos_ver)
-            "mails_buscar" -> stringResource(Res.string.paso_mails_buscar)
-            "mail_leer" -> stringResource(Res.string.paso_mail_leer)
-            "preparar_respuesta" -> stringResource(Res.string.paso_preparar_respuesta)
-            "preparar_mail" -> stringResource(Res.string.paso_preparar_mail)
-            "memoria_guardar" -> stringResource(Res.string.paso_memoria_guardar)
-            "memoria_buscar" -> stringResource(Res.string.paso_memoria_buscar)
-            "charlas_buscar" -> stringResource(Res.string.paso_charlas_buscar)
-            "agenda_ver" -> stringResource(Res.string.paso_agenda_ver)
-            "agenda_guardar" -> stringResource(Res.string.paso_agenda_guardar)
-            "tareas_ver" -> stringResource(Res.string.paso_tareas_ver)
-            "tareas_guardar" -> stringResource(Res.string.paso_tareas_guardar)
-            "agenda_borrar" -> stringResource(Res.string.paso_agenda_borrar)
-            "agenda_deshacer" -> stringResource(Res.string.paso_agenda_deshacer)
-            "taller_ejecutar" -> stringResource(Res.string.paso_taller_ejecutar)
-            "imagen_ver" -> stringResource(Res.string.paso_imagen_ver)
-            "archivo_entregar" -> stringResource(Res.string.paso_archivo_entregar)
-            "archivos_buscar" -> stringResource(Res.string.paso_archivos_buscar)
-            "archivo_traer" -> stringResource(Res.string.paso_archivo_traer)
-            "mail_adjuntos" -> stringResource(Res.string.paso_mail_adjuntos)
-            else -> paso.nombre // una herramienta nueva se muestra con su nombre
+private fun FilaPunto(punto: ItemChat.Punto, respondiendo: Boolean, marca: @Composable () -> Unit) {
+    var abierto by rememberSaveable { mutableStateOf(false) }
+    val ahora = if (respondiendo) punto.pasos.lastOrNull { it.estado == EstadoPaso.EN_CURSO } else null
+    Column {
+        punto.texto?.let { SelectionContainer { MarkdownVista(it) } }
+        Row(
+            Modifier.clip(RoundedCornerShape(10.dp)).clickable(role = Role.Button) { abierto = !abierto }.heightIn(min = 40.dp).padding(end = 8.dp),
+            Arrangement.spacedBy(8.dp), Alignment.CenterVertically,
+        ) {
+            if (ahora != null) Girando(-1f, stringResource(Res.string.chat_pensando), tam = 16.dp) else IconoPaso(punto.estado)
+            val resumen = ahora ?: punto.pasos.singleOrNull()
+            Txt(
+                if (resumen != null) textoPaso(resumen) else pluralStringResource(Res.plurals.chat_herramientas, punto.pasos.size, punto.pasos.size),
+                Modifier.weight(1f, fill = false), tam = 14.0, color = col.mut, lineas = 1,
+            )
+            Icono(if (abierto) Ic.arriba else Ic.abajo, 16.dp, col.mut)
         }
-        Txt(listOfNotNull(nombre, paso.detalle?.replace('\n', ' ')).joinToString(" · "), tam = 14.0, color = col.mut, lineas = 1)
+        if (abierto) {
+            Column(Modifier.padding(start = 24.dp, top = 2.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                punto.pasos.forEach { paso ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        IconoPaso(paso.estado)
+                        Txt(textoPaso(paso), tam = 14.0, color = col.mut, lineas = 4)
+                    }
+                }
+            }
+            if (punto.texto != null) marca()
+        }
     }
+}
+
+@Composable
+private fun IconoPaso(estado: EstadoPaso) = when (estado) {
+    EstadoPaso.EN_CURSO -> Icono(Ic.reloj, 16.dp, col.mut)
+    EstadoPaso.LISTO -> Icono(Ic.check, 16.dp, col.mut)
+    EstadoPaso.ESPERA -> Icono(Ic.candado, 16.dp, col.acc)
+    EstadoPaso.FALLO -> Icono(Ic.x, 16.dp, col.mut)
+}
+
+@Composable
+private fun textoPaso(paso: PasoChat): String {
+    val nombre = when (paso.nombre) {
+        "leer_url" -> stringResource(Res.string.paso_leer_url)
+        "ejecutar" -> stringResource(Res.string.paso_ejecutar)
+        "permisos_pedir" -> stringResource(Res.string.paso_permisos_pedir)
+        "permisos_ver" -> stringResource(Res.string.paso_permisos_ver)
+        "mails_buscar" -> stringResource(Res.string.paso_mails_buscar)
+        "mail_leer" -> stringResource(Res.string.paso_mail_leer)
+        "preparar_respuesta" -> stringResource(Res.string.paso_preparar_respuesta)
+        "preparar_mail" -> stringResource(Res.string.paso_preparar_mail)
+        "memoria_guardar" -> stringResource(Res.string.paso_memoria_guardar)
+        "memoria_buscar" -> stringResource(Res.string.paso_memoria_buscar)
+        "charlas_buscar" -> stringResource(Res.string.paso_charlas_buscar)
+        "agenda_ver" -> stringResource(Res.string.paso_agenda_ver)
+        "agenda_guardar" -> stringResource(Res.string.paso_agenda_guardar)
+        "tareas_ver" -> stringResource(Res.string.paso_tareas_ver)
+        "tareas_guardar" -> stringResource(Res.string.paso_tareas_guardar)
+        "agenda_borrar" -> stringResource(Res.string.paso_agenda_borrar)
+        "agenda_deshacer" -> stringResource(Res.string.paso_agenda_deshacer)
+        "taller_ejecutar" -> stringResource(Res.string.paso_taller_ejecutar)
+        "imagen_ver" -> stringResource(Res.string.paso_imagen_ver)
+        "archivo_entregar" -> stringResource(Res.string.paso_archivo_entregar)
+        "archivos_buscar" -> stringResource(Res.string.paso_archivos_buscar)
+        "archivo_traer" -> stringResource(Res.string.paso_archivo_traer)
+        "mail_adjuntos" -> stringResource(Res.string.paso_mail_adjuntos)
+        else -> paso.nombre // una herramienta nueva se muestra con su nombre
+    }
+    return listOfNotNull(nombre, paso.detalle?.replace('\n', ' ')).joinToString(" · ")
 }

@@ -26,7 +26,7 @@ class ModeloChatTest {
         assertEquals(
             listOf(
                 ItemChat.Mio("cmd_1", "hola", false),
-                ItemChat.Pasos("m1:pasos", listOf(PasoChat("leer_url", "https://a.test", EstadoPaso.LISTO))),
+                ItemChat.Punto("m1", null, listOf(PasoChat("leer_url", "https://a.test", EstadoPaso.LISTO))),
                 ItemChat.Suyo("m2", "**listo**"),
             ),
             itemsChat(chat),
@@ -39,10 +39,29 @@ class ModeloChatTest {
         assertTrue(sumarSesion(null, vista(hola)).respondiendo)
         val enCurso = sumarSesion(null, vista(hola, pideLeer))
         assertTrue(enCurso.respondiendo)
-        assertEquals(EstadoPaso.EN_CURSO, (itemsChat(enCurso)[1] as ItemChat.Pasos).pasos.single().estado)
+        assertEquals(EstadoPaso.EN_CURSO, (itemsChat(enCurso)[1] as ItemChat.Punto).pasos.single().estado)
         assertFalse(sumarSesion(null, vista()).respondiendo)
         assertFalse(sumarSesion(null, vista(hola, cabeza = "error")).respondiendo)
         assertFalse(sumarSesion(null, vista(hola, entry(2, "cmd_2", "aborto", """{"texto":"x"}"""))).respondiendo)
+    }
+
+    @Test
+    fun `cada comentario junta las herramientas que siguen`() {
+        fun pide(seq: Int, id: String, texto: String, tool: String) =
+            entry(seq, id, "asistente", """{"texto":"$texto","razonamiento":{},"llamadas":[{"id":"c","nombre":"$tool","argumentos":{}}]}""")
+        fun dio(seq: Int, id: String, estado: String) =
+            entry(seq, "$id:c", "herramienta", """{"llamada_id":"c","nombre":"x","texto":"{\"estado\":\"$estado\"}"}""")
+        val puntos = itemsChat(sumarSesion(null, vista(
+            hola,
+            pide(2, "a", "Busco los recibos.", "mails_buscar"), dio(3, "a", "ok"),
+            pide(4, "b", "", "mail_leer"), dio(5, "b", "error"),
+            pide(6, "c", "Encontré uno.", "tareas_guardar"), dio(7, "c", "esperando_permiso"),
+            pide(8, "d", "Sigo.", "x"), dio(9, "d", "error"),
+            listo,
+        ))).filterIsInstance<ItemChat.Punto>()
+        assertEquals(listOf("Busco los recibos.", "Encontré uno.", "Sigo."), puntos.map { it.texto })
+        assertEquals(listOf(listOf("mails_buscar", "mail_leer"), listOf("tareas_guardar"), listOf("x")), puntos.map { p -> p.pasos.map { it.nombre } })
+        assertEquals(listOf(EstadoPaso.LISTO, EstadoPaso.ESPERA, EstadoPaso.FALLO), puntos.map { it.estado })
     }
 
     @Test

@@ -114,7 +114,16 @@ sealed interface ItemChat {
     data class Suyo(override val clave: String, val texto: String) : ItemChat
     /** Archivos que hizo el asistente. */
     data class Entrega(override val clave: String, val archivos: List<Archivo>) : ItemChat
-    data class Pasos(override val clave: String, val pasos: List<PasoChat>) : ItemChat
+    /** Un punto del trabajo: lo que contó el asistente, si contó algo, y las herramientas que usó desde ahí. */
+    data class Punto(override val clave: String, val texto: String?, val pasos: List<PasoChat>) : ItemChat {
+        val estado: EstadoPaso
+            get() = when {
+                pasos.any { it.estado == EstadoPaso.ESPERA } -> EstadoPaso.ESPERA
+                pasos.any { it.estado == EstadoPaso.EN_CURSO } -> EstadoPaso.EN_CURSO
+                pasos.all { it.estado == EstadoPaso.FALLO } -> EstadoPaso.FALLO
+                else -> EstadoPaso.LISTO
+            }
+    }
     data class Aviso(override val clave: String) : ItemChat
     data class Corte(override val clave: String) : ItemChat
     data class Resumen(override val clave: String) : ItemChat
@@ -136,7 +145,7 @@ private fun estadoPaso(resultado: String?): EstadoPaso {
     }
 }
 
-/** Lo que se ve en pantalla, en orden. Los pasos seguidos de un mismo turno van juntos. */
+/** Lo que se ve en pantalla, en orden. Las herramientas van con lo último que contó el asistente. */
 fun itemsChat(chat: ChatDatos): List<ItemChat> {
     val resultados = chat.entries.filter { it.txt("rol") == "herramienta" }
         .associate { it.txt("entry_id") to it.obj("datos")?.txt("texto") }
@@ -148,14 +157,15 @@ fun itemsChat(chat: ChatDatos): List<ItemChat> {
             "usuario" -> items += if (datos.txt("origen") == "santiago") ItemChat.Mio(id, datos.txt("texto").orEmpty(), false, archivosDe(datos)) else ItemChat.Aviso(id)
             "asistente" -> {
                 val texto = datos.txt("texto").orEmpty().trim()
-                if (texto.isNotEmpty()) items += ItemChat.Suyo(id, texto)
                 val pasos = datos.lista("llamadas").map { ll ->
                     val detalle = ll.obj("argumentos")?.values?.firstNotNullOfOrNull { v -> (v as? JsonPrimitive)?.takeIf { it.isString }?.content }
                     PasoChat(ll.txt("nombre").orEmpty(), detalle, estadoPaso(resultados["$id:${ll.txt("id")}"]))
                 }
-                if (pasos.isNotEmpty()) {
-                    val previo = items.lastOrNull() as? ItemChat.Pasos
-                    if (previo != null) items[items.lastIndex] = previo.copy(pasos = previo.pasos + pasos) else items += ItemChat.Pasos("$id:pasos", pasos)
+                val previo = items.lastOrNull() as? ItemChat.Punto
+                when {
+                    pasos.isEmpty() -> if (texto.isNotEmpty()) items += ItemChat.Suyo(id, texto)
+                    texto.isEmpty() && previo != null -> items[items.lastIndex] = previo.copy(pasos = previo.pasos + pasos)
+                    else -> items += ItemChat.Punto(id, texto.ifEmpty { null }, pasos)
                 }
                 val entregados = datos.lista("llamadas").filter { it.txt("nombre") == "archivo_entregar" }
                     .mapNotNull { ll -> sobre(resultados["$id:${ll.txt("id")}"])?.obj("resultado")?.obj("archivo")?.let(::archivoDe) }
