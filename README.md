@@ -19,6 +19,7 @@ These apps are 100% idiosyncratic: I made them for my own use, around how I like
 - Chat with your assistant, see its steps and stop an answer.
 - Approval cards showing the full request; you can only approve with it on screen.
 - Active permissions and the history of actions.
+- Dictate messages: the words show up while you talk, and you can fix them before sending.
 - Load the keys Olimpo needs without ever being able to read them back.
 - Notifications with the app closed, with no third-party push service.
 - English and Spanish.
