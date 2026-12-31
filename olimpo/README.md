@@ -27,7 +27,7 @@ Compose Resources 1.13.0 puede bloquear el hilo principal si dibuja un texto sin
 
 ### Chat
 
-Conversación con el asistente, con sus pasos, cortar la respuesta, tarjetas pendientes a mano y aviso cuando contesta con la app cerrada. Faltan varias conversaciones, respuestas en vivo, voz, fotos, archivos y lanzar agentes.
+Conversación con el asistente, con sus pasos, cortar la respuesta, tarjetas pendientes a mano y aviso cuando contesta con la app cerrada. Varias charlas, dictado, y archivos para mandar y recibir. Faltan respuestas en vivo y lanzar agentes.
 
 ### Escritorio
 
