@@ -68,5 +68,7 @@ class MainActivity : ComponentActivity() {
     override fun onStop() {
         super.onStop()
         Nucleo.visible = false
+        // Android silencia el micrófono de una app que no se ve: se queda con lo dicho hasta acá.
+        Nucleo.dictado?.terminar()
     }
 }

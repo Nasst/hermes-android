@@ -24,6 +24,7 @@ fun nombreSecreto(nombre: String): String = when (nombre) {
     MAIL_DIRECCION -> stringResource(Res.string.secreto_mail_direccion)
     MAIL_CLAVE -> stringResource(Res.string.secreto_mail_clave)
     AGENDA_CLAVE -> stringResource(Res.string.secreto_agenda_clave)
+    "openrouter_api_key" -> stringResource(Res.string.secreto_openrouter)
     else -> nombre
 }
 

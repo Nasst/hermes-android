@@ -1,9 +1,13 @@
 package ar.casa.olimpo
 
 import android.app.KeyguardManager
+import android.annotation.SuppressLint
 import android.content.Context
 import android.hardware.biometrics.BiometricManager.Authenticators
 import android.hardware.biometrics.BiometricPrompt
+import android.media.AudioFormat
+import android.media.AudioRecord
+import android.media.MediaRecorder
 import android.os.CancellationSignal
 import ar.casa.olimpo.recursos.*
 import kotlinx.coroutines.suspendCancellableCoroutine
@@ -59,6 +63,26 @@ class PlataformaAndroid(private val app: Context) : Plataforma {
                     else c.resumeWithException(IllegalStateException(tx(Res.string.secreto_sin_confirmar, mensaje)))
                 }
             })
+    }
+
+    @SuppressLint("MissingPermission") // lo pide la pantalla antes de llegar acá; sin él, falla al empezar
+    override fun abrirMicrofono(): Microfono {
+        val minimo = AudioRecord.getMinBufferSize(DICTADO_HZ, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT)
+        val r = AudioRecord(
+            MediaRecorder.AudioSource.VOICE_RECOGNITION, DICTADO_HZ, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT,
+            maxOf(minimo, DICTADO_HZ * 2),
+        )
+        try {
+            r.startRecording()
+            check(r.recordingState == AudioRecord.RECORDSTATE_RECORDING)
+        } catch (e: IllegalStateException) {
+            r.release()
+            throw e
+        }
+        return object : Microfono {
+            override fun leer(destino: ByteArray) = r.read(destino, 0, destino.size)
+            override fun close() = r.release()
+        }
     }
 
     override fun cancelarTarjeta(id: String) = AvisosOlimpo.cancelarTarjeta(app, id)

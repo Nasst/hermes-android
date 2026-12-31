@@ -26,6 +26,9 @@ interface Plataforma {
     /** Huella, cara o PIN antes de tocar un secreto. Falso si la persona canceló. */
     suspend fun confirmarIdentidad(): Boolean
 
+    /** Falla si no hay micrófono o no se puede usar. */
+    fun abrirMicrofono(): Microfono
+
     /** Cambió si hay que seguir conectado con la app cerrada. */
     fun ajustarSegundoPlano()
 

@@ -1,6 +1,8 @@
 package ar.casa.olimpo
 
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.*
@@ -10,6 +12,10 @@ import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
+import okhttp3.Response
+import okhttp3.WebSocket
+import okhttp3.WebSocketListener
+import okio.ByteString.Companion.toByteString
 import java.io.IOException
 import java.util.concurrent.TimeUnit
 
@@ -19,6 +25,25 @@ class RedCaida(mensaje: String, causa: Throwable? = null) : IOException(mensaje,
 
 private val JSON_MEDIA = "application/json".toMediaType()
 
+/** Una conexión de dictado abierta. Lo que se manda antes de que conecte espera en la cola. */
+class ConexionDictado internal constructor() {
+    internal lateinit var ws: WebSocket
+    /** El texto final, o por qué no lo hubo. */
+    val final = CompletableDeferred<String>()
+
+    fun mandar(audio: ByteArray, largo: Int) { ws.send(audio.toByteString(0, largo)) }
+    fun terminar() { ws.send("{\"tipo\":\"fin\"}") }
+    fun enCola(): Long = ws.queueSize()
+    fun cancelar() = ws.cancel()
+
+    /** Falló de una forma que no se arregla insistiendo: token anulado, o el servidor no lo tiene. */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    fun sinRemedio(): Boolean {
+        val e = if (final.isCompleted) final.getCompletionExceptionOrNull() else null
+        return e is SinPermiso || (e is ErrorApi && e.codigo < 500)
+    }
+}
+
 /** Cliente HTTP de la API administrativa de Olimpo. */
 class RedOlimpo(private val base: HttpUrl, private val token: String) {
     private val http = OkHttpClient.Builder()
@@ -26,6 +51,9 @@ class RedOlimpo(private val base: HttpUrl, private val token: String) {
         .readTimeout(90, TimeUnit.SECONDS)
         .writeTimeout(30, TimeUnit.SECONDS)
         .build()
+
+    // Con latido: si se corta la red sin avisar, se nota enseguida.
+    private val httpDictado by lazy { http.newBuilder().pingInterval(10, TimeUnit.SECONDS).build() }
 
     @Volatile
     private var llamadaEventos: Call? = null
@@ -126,6 +154,37 @@ class RedOlimpo(private val base: HttpUrl, private val token: String) {
 
     suspend fun borrarSecreto(nombre: String) {
         pedir(pedido(url("v1", "secretos", nombre)).delete().build())
+    }
+
+    /** Con [grabado], el audio ya está completo y se manda todo junto. */
+    fun dictar(grabado: Boolean, alTexto: (String) -> Unit): ConexionDictado {
+        val c = ConexionDictado()
+        val req = pedido(url("v1", "dictado", query = if (grabado) mapOf("grabado" to "1") else emptyMap())).build()
+        c.ws = httpDictado.newWebSocket(req, object : WebSocketListener() {
+            override fun onMessage(webSocket: WebSocket, text: String) {
+                val m = runCatching { Json.parseToJsonElement(text) as? JsonObject }.getOrNull() ?: return
+                when (m.txt("tipo")) {
+                    "texto" -> alTexto(m.txt("texto").orEmpty())
+                    "final" -> c.final.complete(m.txt("texto").orEmpty())
+                    "error" -> c.final.completeExceptionally(ErrorApi(502, m.txt("mensaje") ?: "HTTP 502"))
+                }
+            }
+
+            override fun onClosing(webSocket: WebSocket, code: Int, reason: String) {
+                webSocket.close(1000, null)
+                c.final.completeExceptionally(RedCaida("conexión cortada"))
+            }
+
+            override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) {
+                val codigo = response?.code ?: 101
+                c.final.completeExceptionally(when (codigo) {
+                    101 -> RedCaida(t.message ?: "conexión cortada", t)
+                    401 -> SinPermiso()
+                    else -> ErrorApi(codigo, detalle(runCatching { response?.body?.string() }.getOrNull().orEmpty(), codigo))
+                })
+            }
+        })
+        return c
     }
 
     private fun detalle(texto: String, codigo: Int): String {

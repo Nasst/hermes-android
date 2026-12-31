@@ -13,6 +13,8 @@ import java.nio.file.Path
 import java.nio.file.StandardCopyOption.ATOMIC_MOVE
 import java.nio.file.StandardCopyOption.REPLACE_EXISTING
 import java.util.Properties
+import javax.sound.sampled.AudioFormat
+import javax.sound.sampled.AudioSystem
 import kotlin.io.path.*
 
 /** A dónde lleva tocar el último aviso. */
@@ -68,6 +70,17 @@ class PlataformaEscritorio(private val carpeta: Path) : Plataforma {
 
     // Windows ya pidió la clave al entrar; acá no se vuelve a pedir.
     override suspend fun confirmarIdentidad() = true
+
+    override fun abrirMicrofono(): Microfono {
+        val formato = AudioFormat(DICTADO_HZ.toFloat(), 16, 1, true, false)
+        val linea = AudioSystem.getTargetDataLine(formato)
+        linea.open(formato, DICTADO_HZ * 2)
+        linea.start()
+        return object : Microfono {
+            override fun leer(destino: ByteArray) = linea.read(destino, 0, destino.size)
+            override fun close() = linea.close()
+        }
+    }
 
     private fun avisar(destino: Destino, titulo: String, texto: String) {
         ultimoAviso = destino

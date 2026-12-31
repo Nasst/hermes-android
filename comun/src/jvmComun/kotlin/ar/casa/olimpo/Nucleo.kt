@@ -46,6 +46,9 @@ object Nucleo {
     var sinLeer by androidx.compose.runtime.mutableStateOf<Set<String>>(emptySet())
         private set
     private var charlaAvisada: String? = null
+    /** El dictado en curso, o el que terminó y el chat todavía no recogió. */
+    var dictado by androidx.compose.runtime.mutableStateOf<Dictado?>(null)
+        private set
 
     private var iniciado = false
     private var red: RedOlimpo? = null
@@ -190,6 +193,7 @@ object Nucleo {
     }
 
     fun detenerConexion() {
+        soltarDictado()
         refresco?.cancel()
         refresco = null
         cargaChat?.cancel()
@@ -353,6 +357,19 @@ object Nucleo {
             delay(120)
         }
         datos = datos.copy(necesitaRefresco = false)
+    }
+
+    // ---- dictado
+
+    fun dictar() {
+        val r = red ?: return
+        if (dictado == null) dictado = Dictado(r, alcance, plataforma::abrirMicrofono)
+    }
+
+    /** Ya no hace falta: se usó el texto o se descartó. */
+    fun soltarDictado() {
+        dictado?.descartar()
+        dictado = null
     }
 
     // ---- chat

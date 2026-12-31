@@ -321,4 +321,14 @@
     <string name="copiar">Copy</string>
     <string name="copiado">Copied</string>
     <string name="conexion_prendida">On</string>
+    <string name="dictado_empezar">Dictate</string>
+    <string name="dictado_escuchando">Listening</string>
+    <string name="dictado_terminando">Turning into text</string>
+    <string name="dictado_fallo">Not converted</string>
+    <string name="dictado_listo">Finish dictating</string>
+    <string name="dictado_descartar">Discard what you said</string>
+    <string name="dictado_reintentar">Try again</string>
+    <string name="dictado_sin_permiso">To dictate, allow microphone access.</string>
+    <string name="dictado_sin_microfono">Couldn’t use the microphone.</string>
+    <string name="secreto_openrouter">OpenRouter key (dictation)</string>
 </resources>

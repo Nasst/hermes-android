@@ -24,3 +24,10 @@ fun AlVolver(activo: Boolean, accion: () -> Unit) {
         onDispose { volver -= propia }
     }
 }
+
+/** Windows no pregunta por cada app: si el micrófono está bloqueado, falla al abrirlo. */
+@Composable
+fun conMicrofono(seguir: (Boolean) -> Unit): () -> Unit = { seguir(true) }
+
+@Composable
+fun PantallaPrendida() {}

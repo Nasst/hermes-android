@@ -31,7 +31,10 @@ kotlin {
             dependencies { implementation("androidx.activity:activity-compose:1.13.1") }
         }
         named("escritorioMain") { kotlin.srcDir("src/jvmComun/kotlin") }
-        named("escritorioTest").dependencies { implementation("junit:junit:4.13.2") }
+        named("escritorioTest").dependencies {
+            implementation("junit:junit:4.13.2")
+            implementation("com.squareup.okhttp3:mockwebserver3:5.5.1")
+        }
     }
 }
 

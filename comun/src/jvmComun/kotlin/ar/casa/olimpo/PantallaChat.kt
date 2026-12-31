@@ -8,6 +8,8 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
@@ -109,6 +111,20 @@ fun PantallaChat(borrador: String, alEscribir: (String) -> Unit, alAbrirTarjeta:
                     enviando = false
                 }
             }
+            var sinMicrofono by remember { mutableStateOf(false) }
+            val hablar = conMicrofono { if (it) { sinMicrofono = false; Nucleo.dictar() } else sinMicrofono = true }
+            if (sinMicrofono) Txt(stringResource(Res.string.dictado_sin_permiso), Modifier.padding(horizontal = 6.dp), tam = 14.0, color = col.danger)
+            val dictado = Nucleo.dictado
+            LaunchedEffect(dictado, dictado?.fase) {
+                if (dictado?.fase == FaseDictado.LISTO) {
+                    alEscribir(sumarDictado(escrito, dictado.texto))
+                    Nucleo.soltarDictado()
+                }
+            }
+            if (dictado != null) {
+                Dictando(dictado, borrador)
+                return@Column
+            }
             val foco = remember { FocusRequester() }
             if (ENTER_ENVIA) LaunchedEffect(Unit) { foco.requestFocus() }
             Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -135,7 +151,11 @@ fun PantallaChat(borrador: String, alEscribir: (String) -> Unit, alAbrirTarjeta:
                         }
                     },
                 )
-                BotonIcono(
+                if (Nucleo.datos.dictado) BotonIcono(
+                    Ic.mic, stringResource(Res.string.dictado_empezar),
+                    Modifier.clip(RoundedCornerShape(50)).background(col.soft), tam = 48.dp, toque = hablar,
+                )
+                if (!Nucleo.datos.dictado || borrador.isNotBlank()) BotonIcono(
                     Ic.enviar, stringResource(Res.string.chat_enviar),
                     Modifier.clip(RoundedCornerShape(50)).background(if (puede) col.acc else col.soft),
                     color = if (puede) col.onacc else col.mut, tam = 48.dp,
@@ -143,6 +163,50 @@ fun PantallaChat(borrador: String, alEscribir: (String) -> Unit, alAbrirTarjeta:
                     enviar()
                 }
             }
+        }
+    }
+}
+
+/** Ocupa el lugar del campo mientras se dicta: muestra lo entendido, y se termina o se descarta. */
+@Composable
+private fun Dictando(d: Dictado, borrador: String) {
+    // Volver no tira lo dicho.
+    AlVolver(d.fase == FaseDictado.ESCUCHANDO) { d.terminar() }
+    PantallaPrendida()
+    val desplazado = rememberScrollState()
+    LaunchedEffect(d.texto, desplazado.maxValue) { desplazado.scrollTo(desplazado.maxValue) }
+    if (d.fase == FaseDictado.FALLO) {
+        val motivo = if (d.puedeReintentar) Nucleo.mensajeError(d.error) else stringResource(Res.string.dictado_sin_microfono)
+        Txt(motivo, Modifier.padding(horizontal = 6.dp), tam = 14.0, color = col.danger, lineas = 4)
+    }
+    Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        BotonIcono(Ic.x, stringResource(Res.string.dictado_descartar), color = col.mut, tam = 48.dp) { Nucleo.soltarDictado() }
+        Column(
+            Modifier.weight(1f).heightIn(min = 48.dp, max = 190.dp).clip(RoundedCornerShape(24.dp)).background(col.soft)
+                .border(1.dp, if (d.fase == FaseDictado.ESCUCHANDO) col.acc else col.line, RoundedCornerShape(24.dp))
+                .padding(horizontal = 18.dp, vertical = 12.dp),
+        ) {
+            val dicho = sumarDictado(borrador, d.texto)
+            if (dicho.isNotBlank()) Txt(dicho, Modifier.weight(1f, fill = false).padding(bottom = 6.dp).verticalScroll(desplazado), tam = 16.5)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Box(Modifier.size(12.dp), Alignment.Center) {
+                    Box(Modifier.size((6 + 6 * d.nivel).dp).clip(RoundedCornerShape(50)).background(if (d.fase == FaseDictado.ESCUCHANDO) col.acc else col.mut))
+                }
+                val estado = when (d.fase) {
+                    FaseDictado.ESCUCHANDO -> Res.string.dictado_escuchando
+                    FaseDictado.FALLO -> Res.string.dictado_fallo
+                    else -> Res.string.dictado_terminando
+                }
+                Txt(stringResource(estado) + " · %d:%02d".format(d.segundos / 60, d.segundos % 60), tam = 14.0, color = col.mut, lineas = 1)
+            }
+        }
+        when {
+            d.fase == FaseDictado.ESCUCHANDO -> BotonIcono(
+                Ic.check, stringResource(Res.string.dictado_listo), Modifier.clip(RoundedCornerShape(50)).background(col.acc), color = col.onacc, tam = 48.dp,
+            ) { d.terminar() }
+            d.puedeReintentar -> BotonIcono(
+                Ic.refrescar, stringResource(Res.string.dictado_reintentar), Modifier.clip(RoundedCornerShape(50)).background(col.acc), color = col.onacc, tam = 48.dp,
+            ) { d.reintentar() }
         }
     }
 }
