@@ -315,7 +315,7 @@
     <string name="agenda_usuario">Username</string>
     <string name="agenda_clave">Password</string>
     <string name="agenda_clave_nueva">New password</string>
-    <string name="agenda_otro_equipo">For now, apps can only connect from the computer running Olimpo.</string>
+    <string name="agenda_otro_equipo">Your Olimpo has no fixed address for apps to connect to.</string>
     <string name="agenda_usuario_malo">Use only unaccented letters, numbers, dots, hyphens, underscores and @ (up to 64).</string>
     <string name="agenda_guardado">Saved. Use this address, username and password in your apps.</string>
     <string name="copiar">Copy</string>

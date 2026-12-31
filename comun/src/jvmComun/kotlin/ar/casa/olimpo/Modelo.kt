@@ -165,9 +165,12 @@ data class EstadoMail(val prendido: Boolean = false, val completo: Boolean = fal
 
 fun estadoMail(json: JsonObject?) = EstadoMail(json?.txt("prendido") == "true", json?.txt("completo") == "true")
 
-/** Dónde encuentran las apps el calendario. Sólo escucha en el equipo donde corre Olimpo. */
-fun direccionAgenda(servidor: String, puerto: Int?): String? =
-    puerto?.takeIf { Regex("https?://(127\\.0\\.0\\.1|localhost)([:/].*)?").matches(servidor) }?.let { "http://127.0.0.1:$it" }
+/** Dónde encuentran las apps el calendario: en el mismo equipo que Olimpo, por su propio puerto. */
+fun direccionAgenda(servidor: String, puerto: Int?): String? {
+    val (esquema, equipo) = Regex("(https?)://([^/:@]+)([:/].*)?").matchEntire(servidor)?.destructured ?: return null
+    if (puerto == null) return null
+    return if (equipo == "127.0.0.1" || equipo == "localhost") "http://127.0.0.1:$puerto" else "$esquema://$equipo:$puerto"
+}
 
 fun estadoAgenda(json: JsonObject?) = EstadoAgenda(
     json?.txt("disponible") == "true", json?.txt("calendario") == "true", json?.txt("tareas") == "true", json?.txt("clave") == "true",

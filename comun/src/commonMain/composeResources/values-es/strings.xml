@@ -315,7 +315,7 @@
     <string name="agenda_usuario">Usuario</string>
     <string name="agenda_clave">Contraseña</string>
     <string name="agenda_clave_nueva">Contraseña nueva</string>
-    <string name="agenda_otro_equipo">Por ahora, sólo se pueden conectar apps desde la PC donde corre Olimpo.</string>
+    <string name="agenda_otro_equipo">Tu Olimpo no tiene una dirección fija para que se conecten las apps.</string>
     <string name="agenda_usuario_malo">Usá sólo letras sin acento, números, punto, guion, guion bajo y arroba (hasta 64).</string>
     <string name="agenda_guardado">Guardado. Usá esta dirección, usuario y contraseña en tus apps.</string>
     <string name="copiar">Copiar</string>

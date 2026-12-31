@@ -188,9 +188,11 @@ class ModeloTest {
         assertEquals("ana" to 5232, e.agenda.usuario to e.agenda.puerto)
         assertEquals("http://127.0.0.1:5232", direccionAgenda("http://127.0.0.1:8788/", 5232))
         assertEquals("http://127.0.0.1:5232", direccionAgenda("http://localhost:8788", 5232))
-        // Desde otro equipo no se llega, y un nombre que sólo empieza igual es otro equipo.
-        assertEquals(null, direccionAgenda("https://olimpo.ejemplo.ts.net/", 5232))
-        assertEquals(null, direccionAgenda("http://localhost.ejemplo.com/", 5232))
+        // En un servidor, el mismo equipo y la misma seguridad. Un nombre que sólo empieza igual es otro equipo.
+        assertEquals("https://olimpo.ejemplo.ts.net:5233", direccionAgenda("https://olimpo.ejemplo.ts.net:8788/", 5233))
+        assertEquals("https://olimpo.ejemplo.ts.net:5233", direccionAgenda("https://olimpo.ejemplo.ts.net", 5233))
+        assertEquals("http://localhost.ejemplo.com:5232", direccionAgenda("http://localhost.ejemplo.com/", 5232))
+        assertEquals(null, direccionAgenda("", 5232))
         assertEquals(null, direccionAgenda("http://127.0.0.1:8788/", null))
     }
 

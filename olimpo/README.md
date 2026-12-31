@@ -37,7 +37,7 @@ En una ventana ancha, el chat va a la izquierda y las tarjetas, permisos y accio
 
 - El token se guarda cifrado con AES-GCM y una clave del Android Keystore; nunca se escribe en claro en preferencias ni en logs. La app no tiene `allowBackup`.
 - La API administrativa de Olimpo escucha sólo en `127.0.0.1`. Para el teléfono se propone publicarla con Tailscale Serve y HTTPS, sin Funnel ni exponerla a internet, y sin tocar el puerto 9120 que usa Hermes:
-  `tailscale serve --bg --https=443 http://127.0.0.1:8788` (no se ejecutó todavía; requiere OK de Santiago). Los contenedores de agentes no tienen ruta a la API administrativa.
+  `tailscale serve --bg --https=443 http://127.0.0.1:8788`. Los contenedores de agentes no tienen ruta a la API administrativa.
 - Cada equipo usa su propio token de app (`olimpo app crear <nombre>`), revocable y sin acceso a secretos. Con `--secretos` puede cargarlos, reemplazarlos y borrarlos, nunca leerlos; en Android cada cambio pide huella o PIN.
 - En Windows el token se guarda en `%APPDATA%\Olimpo\token`, cifrado para ese usuario.
 
