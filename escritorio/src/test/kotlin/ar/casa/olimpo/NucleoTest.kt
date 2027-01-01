@@ -29,6 +29,7 @@ class NucleoTest {
     @Volatile private var andan = true
     private val encargos = CopyOnWriteArrayList<Pair<String, String>>()
     @Volatile private var terminada = false
+    @Volatile private var avisosDespertador = ""
 
     private fun HttpExchange.dar(texto: String, codigo: Int = 200) {
         val b = texto.toByteArray()
@@ -53,7 +54,8 @@ class NucleoTest {
         when {
             ruta == "/v1/salud" -> x.dar("{}")
             ruta == "/v1/estado" -> x.dar("""{"api":3,"ultimo_seq":5,"sesiones":[{"id":"s1","tipo":"asistente","entorno_id":"e","estado":"activa","actualizada_en":"2026-12-31T00:00:00Z"}${if (encargos.isEmpty()) "" else ",{\"id\":\"t1\",\"tipo\":\"teseo\",\"entorno_id\":\"e2\",\"titulo\":\"termo\",\"actualizada_en\":\"2026-12-31T01:00:00Z\"}"}],
-                "teseo":{"prendido":true,"plantillas":[{"id":"comparar","nombre":"Comparar","para":"x","accesos":"y"}],"tareas":[${if (encargos.isEmpty()) "" else tarea()}]}}""")
+                "teseo":{"prendido":true,"plantillas":[{"id":"comparar","nombre":"Comparar","para":"x","accesos":"y"}],"tareas":[${if (encargos.isEmpty()) "" else tarea()}]},
+                "despertadores":{"activos":1,"avisos":[$avisosDespertador]}}""")
             ruta == "/v1/teseos" -> {
                 val m = Json.parseToJsonElement(x.requestBody.readBytes().decodeToString()).jsonObject
                 if (encargos.none { it.first == m.txt("id") }) encargos += m.txt("id")!! to m.txt("tarea")!!
@@ -220,6 +222,21 @@ class NucleoTest {
         assertEquals(1, Nucleo.chat!!.pendientes.size)
         val repetido = Nucleo.chat!!.let { it.copy(pendientes = it.pendientes + it.pendientes) }
         assertEquals(1, itemsChat(repetido).size)
+    }
+
+    @Test fun `lo que conto un despertador con la app cerrada se ve al volver, una vez`() = conectado {
+        Nucleo.detenerConexion()
+        avisosDespertador = """{"seq":4,"sesion_id":"s9","nombre":"Mails","texto":"Hay corte de luz","estado":"listo"}"""
+        Nucleo.asegurarConexionActiva()
+        hasta { "s9" in Nucleo.sinLeer }
+        Nucleo.elegirCharla("s9")
+        assertFalse("s9" in Nucleo.sinLeer)
+        Nucleo.elegirCharla("s1")
+        Nucleo.detenerConexion()
+        val antes = eventos.size
+        Nucleo.asegurarConexionActiva()
+        hasta { eventos.size > antes && Nucleo.conexion == EstadoConexion.EN_VIVO }
+        assertFalse("s9" in Nucleo.sinLeer)
     }
 
     @Test fun `sin conexion espera cada vez mas y no dice en vivo`() = conectado {
