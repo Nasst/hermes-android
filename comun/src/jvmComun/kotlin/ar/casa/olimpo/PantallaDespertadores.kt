@@ -5,9 +5,11 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
@@ -81,7 +83,7 @@ fun PantallaDespertadores(alVolver: () -> Unit, alVerCharla: (String) -> Unit) {
 @Composable
 private fun FilaDespertador(
     d: Despertador, abierto: Boolean, activo: Boolean, alTocar: () -> Unit, alVerCharla: (String) -> Unit, alPausar: (Boolean) -> Unit, alBorrar: () -> Unit,
-) = Box(Modifier.clickable(onClick = alTocar)) {
+) = Box(Modifier.clip(RoundedCornerShape(18.dp)).clickable(onClick = alTocar)) {
     Caja(borde = if (abierto) col.acc else col.line) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Txt(d.nombre, Modifier.weight(1f), tam = 16.0, peso = 600, color = if (d.estado == "activo") col.ink else col.mut)
@@ -123,14 +125,14 @@ private fun comoFue(estado: String): String = when (estado) {
 private fun cuandoSuena(d: Despertador): String {
     if (d.porMail) return stringResource(if (d.unaVez) Res.string.despertador_un_mail else Res.string.despertador_cada_mail, filtroEnPalabras(d.filtro)).trim()
     val cuando = d.cuando.orEmpty()
-    if (d.repite == null) return textoFecha(d.proxima ?: cuando)
+    if (d.repite == null) return textoFecha(d.proxima ?: conZona(cuando))
     val hora = cuando.substringAfter("T").take(5)
     return when (val r = repeticionDe(d.repite)) {
         is Repeticion.Horas -> if (r.cada == 1) stringResource(Res.string.repite_cada_hora) else stringResource(Res.string.repite_horas, r.cada)
         Repeticion.Diaria -> stringResource(Res.string.repite_diaria, hora)
         is Repeticion.Semanal -> {
             val nombres = stringArrayResource(Res.array.dias)
-            if (r.dias.isEmpty()) stringResource(Res.string.repite_semanal, hora) else stringResource(Res.string.repite_dias, r.dias.joinToString(", ") { nombres[it - 1] }, hora)
+            if (r.dias.isEmpty()) stringResource(Res.string.repite_semanal, hora) else stringResource(Res.string.repite_dias, enLista(r.dias.map { nombres[it - 1] }, stringResource(Res.string.lista_y)), hora)
         }
         Repeticion.Mensual -> stringResource(Res.string.repite_mensual, hora)
         Repeticion.Otra -> stringResource(Res.string.repite_otra)

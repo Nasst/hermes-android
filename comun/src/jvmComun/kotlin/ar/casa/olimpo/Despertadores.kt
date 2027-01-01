@@ -1,5 +1,7 @@
 package ar.casa.olimpo
 
+import java.time.LocalDateTime
+import java.time.ZoneId
 import kotlinx.serialization.json.*
 
 // Los despertadores de Atenea, sin pantalla: cubierto por tests JVM. Los crea y los cambia ella; acá se miran, se pausan y se borran.
@@ -69,6 +71,13 @@ fun repeticionDe(regla: String): Repeticion {
         else -> Repeticion.Otra
     }
 }
+
+/** La hora que eligió Santiago viene sin zona: es la de su reloj. */
+internal fun conZona(cuando: String, zona: ZoneId = ZoneId.systemDefault()): String =
+    runCatching { LocalDateTime.parse(cuando).atZone(zona).toOffsetDateTime().toString() }.getOrDefault(cuando)
+
+internal fun enLista(cosas: List<String>, y: String): String =
+    (if (cosas.size < 2) cosas.joinToString() else "${cosas.dropLast(1).joinToString()} $y ${cosas.last()}").replaceFirstChar(Char::uppercase)
 
 /** El nombre, si ese aviso del gateway es de un despertador. */
 internal fun despertadorDelAviso(texto: String?): String? =

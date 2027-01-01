@@ -33,6 +33,14 @@ class DespertadoresTest {
     }
 
     @Test
+    fun `dias y fechas para leer`() {
+        assertEquals("Lunes", enLista(listOf("lunes"), "y"))
+        assertEquals("Lunes, martes y jueves", enLista(listOf("lunes", "martes", "jueves"), "y"))
+        assertEquals("2026-12-30T07:30-03:00", conZona("2026-12-30T07:30:00", java.time.ZoneId.of("America/Argentina/Buenos_Aires")))
+        assertEquals("x", conZona("x"))
+    }
+
+    @Test
     fun `sin novedad no se avisa y el aviso dice que despertador fue`() {
         val vista = """{"id":"s","entries":[
             {"seq":1,"entry_id":"msg_1","rol":"usuario","datos":{"origen":"gateway","texto":"[Aviso del gateway] {\"despertador\": \"Mails\", \"nota\": \"x\"}"}},

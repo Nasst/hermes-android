@@ -470,6 +470,7 @@
     <string name="repite_dias">%1$s at %2$s</string>
     <string name="repite_mensual">Once a month, at %1$s</string>
     <string name="repite_otra">Repeats</string>
+    <string name="lista_y">and</string>
     <string name="filtro_o">or</string>
     <string name="filtro_de">from %1$s</string>
     <string name="filtro_asunto">with %1$s in the subject</string>
