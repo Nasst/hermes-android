@@ -443,6 +443,10 @@ fun construirDetalle(
             // `enviar_mail` puede ir a varios; las demás operaciones, a quien escribió.
             destinatario = objetivo?.direcciones("para") ?: objetivo?.txt("remitente") ?: args?.txt("destinatario") ?: args?.txt("remitente")
             // Lo que cambia la decisión va a la vista, no entre los datos técnicos.
+            val despues = accion?.obj("para_despues") ?: datos?.obj("para_despues")
+            for (clave in listOf("cuando_sale", "despertador", "condicion")) {
+                despues?.txt(clave)?.let { campos += CampoLegible(clave, it) }
+            }
             for (clave in listOf("cc", "asunto", "atencion")) {
                 (objetivo?.direcciones(clave) ?: objetivo?.txt(clave))?.let { campos += CampoLegible(clave, it) }
             }
@@ -464,7 +468,7 @@ fun construirDetalle(
                     claveContenido = parContenido.first
                     texto = prepararTexto(parContenido.second, esCorreo = cat == CategoriaOperacion.CORREO)
                 }
-                val usadas = setOfNotNull(claveContenido, "destinatario", "remitente", "adjuntar", "adjuntos", "mail_id", "para", "cc", "asunto", "responde_a")
+                val usadas = setOfNotNull(claveContenido, "destinatario", "remitente", "adjuntar", "adjuntos", "mail_id", "para", "cc", "asunto", "responde_a", "para_despues")
                 campos += camposExtra(args, usadas)
             }
             if (texto == null) {

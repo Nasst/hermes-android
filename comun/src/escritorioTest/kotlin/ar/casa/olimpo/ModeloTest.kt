@@ -306,6 +306,15 @@ class ModeloTest {
         )
     }
 
+    @Test fun elQueSaleDespuesDiceCuandoAntesQueTodo() {
+        val accion = json(
+            """{"operacion":"enviar_mail","argumentos":{"para":["ana@x.com"],"asunto":"Hola","texto":"Va","para_despues":{"cuando":"2027-01-02T09:00"}},
+                "objetivo":{"para":["ana@x.com"],"cc":[],"asunto":"Hola","adjuntos":false},"para_despues":{"cuando_sale":"El sábado 2/1/2027 a las 09:00"}}""",
+        )
+        val d = construirDetalle(tarjetaAccion(operacion = "enviar_mail"), accion)
+        assertEquals(listOf(CampoLegible("cuando_sale", "El sábado 2/1/2027 a las 09:00"), CampoLegible("asunto", "Hola")), d.campos)
+    }
+
     @Test fun detalleMailLargoMuestraPrimerasLineasYBotonMailCompleto() {
         val largo = (1..8).joinToString("\n") { i ->
             ("Párrafo $i: " + "esto es una respuesta larga para probar que se muestra solo un adelanto. ".repeat(3)).trimEnd()

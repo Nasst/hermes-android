@@ -151,6 +151,10 @@
     <string name="campo_entorno_id">Environment ID</string>
     <string name="campo_sesion_id">Session ID</string>
     <string name="campo_accion_id">Action ID</string>
+    <string name="campo_cuando_sale">When it goes out</string>
+    <string name="campo_despertador">Alarm</string>
+    <string name="campo_condicion">What has to happen</string>
+    <string name="estado_cancelada">Cancelled</string>
     <string name="campo_tarjeta_id">Card ID</string>
     <string name="campo_huella">Hash</string>
     <string name="campo_creada_en">Created</string>

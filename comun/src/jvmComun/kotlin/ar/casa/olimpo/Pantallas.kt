@@ -63,6 +63,7 @@ private fun etiquetaEstado(estado: String?): String = when (estado) {
     "aprobada" -> stringResource(Res.string.estado_aprobada)
     "rechazada" -> stringResource(Res.string.estado_rechazada)
     "vencida" -> stringResource(Res.string.estado_vencida)
+    "cancelada" -> stringResource(Res.string.estado_cancelada)
     "usada" -> stringResource(Res.string.estado_usada)
     "registrada" -> stringResource(Res.string.estado_registrada)
     "esperando_permiso" -> stringResource(Res.string.estado_esperando_permiso)
@@ -122,6 +123,9 @@ private fun etiquetaCampoUi(k: String): String = when (k) {
     "creada_en" -> stringResource(Res.string.campo_creada_en)
     "decide_en" -> stringResource(Res.string.campo_decide_en)
     "expira_en" -> stringResource(Res.string.campo_expira_en)
+    "cuando_sale" -> stringResource(Res.string.campo_cuando_sale)
+    "despertador" -> stringResource(Res.string.campo_despertador)
+    "condicion" -> stringResource(Res.string.campo_condicion)
     "vence_en" -> stringResource(Res.string.campo_vence_en)
     "actualizado_en" -> stringResource(Res.string.campo_actualizado_en)
     "iniciada_en" -> stringResource(Res.string.campo_iniciada_en)
@@ -1041,7 +1045,8 @@ private fun PermisoFila(p: JsonObject, alRevocar: () -> Unit) {
             Chip(etiquetaEstado(estadoPermiso), color = colorEstado(estadoPermiso))
         }
         p.txt("resumen")?.let { Txt(it, tam = 14.5, color = col.mut) }
-        p.obj("alcance")?.let { alcance ->
+        // El de una sola acción ya dice todo en el resumen.
+        p.obj("alcance")?.takeIf { "accion_id" !in it }?.let { alcance ->
             Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 Txt(stringResource(Res.string.campo_alcance), tam = 12.5, peso = 700, color = col.mut)
                 Txt(alcance.entries.joinToString("\n") { (k, v) -> "$k: ${valorLegible(v)}" }, tam = 14.5)
