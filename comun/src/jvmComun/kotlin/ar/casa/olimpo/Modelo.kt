@@ -141,8 +141,8 @@ data class EstadoDatos(
     /** El servidor sabe pasar voz a texto y tiene con qué. */
     val dictado: Boolean = false,
     val archivos: EstadoArchivos? = null,
-    /** Cuántos pueden sonar. Nulo: ese Olimpo todavía no los tiene. */
-    val despertadores: Int? = null,
+    /** Nulo: ese Olimpo todavía no los tiene. */
+    val despertadores: EstadoDespertadores? = null,
     /** Olimpo es anterior a lo que necesita esta app. */
     val servidorViejo: Boolean = false,
 ) {
@@ -232,7 +232,7 @@ fun estadoDesdeSnapshot(json: JsonObject): EstadoDatos {
         appId = json.txt("app_id"), secretos = estadoSecretos(json.obj("secretos")), agenda = estadoAgenda(json.obj("agenda")), mail = estadoMail(json.obj("mail")),
         whatsapp = estadoWhatsapp(json.obj("whatsapp")),
         dictado = (json["dictado"] as? JsonPrimitive)?.booleanOrNull == true, archivos = estadoArchivos(json.obj("archivos")),
-        despertadores = (json.obj("despertadores")?.get("activos") as? JsonPrimitive)?.intOrNull,
+        despertadores = estadoDespertadores(json.obj("despertadores")),
         servidorViejo = (json["api"]?.jsonPrimitive?.longOrNull ?: 0L) < API_MINIMA)
 }
 

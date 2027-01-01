@@ -470,6 +470,7 @@
     <string name="repite_dias">%1$s a las %2$s</string>
     <string name="repite_mensual">Una vez por mes, a las %1$s</string>
     <string name="repite_otra">Se repite</string>
+    <string name="notif_despertador_fallo">No llegó a hacerlo. Abrí la charla para ver qué pasó.</string>
     <string name="lista_y">y</string>
     <string name="filtro_o">o</string>
     <string name="filtro_de">de %1$s</string>

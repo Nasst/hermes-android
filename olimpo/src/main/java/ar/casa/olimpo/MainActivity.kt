@@ -19,6 +19,7 @@ class MainActivity : ComponentActivity() {
         const val ACCION_ABRIR_TARJETA = "ar.casa.olimpo.ABRIR_TARJETA"
         const val ACCION_ABRIR_CHAT = "ar.casa.olimpo.ABRIR_CHAT"
         const val EXTRA_TARJETA = "tarjeta_id"
+        const val EXTRA_CHARLA = "charla_id"
     }
 
     private var tarjetaEntrante by mutableStateOf<String?>(null)
@@ -50,7 +51,10 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun recibir(intent: Intent?) {
-        if (intent?.action == ACCION_ABRIR_CHAT) abrirChat = true
+        if (intent?.action == ACCION_ABRIR_CHAT) {
+            Nucleo.charlaAvisada = intent.getStringExtra(EXTRA_CHARLA)
+            abrirChat = true
+        }
         if (intent?.action == ACCION_ABRIR_TARJETA) {
             intent.getStringExtra(EXTRA_TARJETA)?.let { tarjetaEntrante = it }
         }

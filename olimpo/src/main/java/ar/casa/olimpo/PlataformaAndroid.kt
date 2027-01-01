@@ -44,7 +44,7 @@ class PlataformaAndroid(private val app: Context) : Plataforma {
     override fun borrarToken() = caja.borrar()
     override fun ajustarSegundoPlano() = ServicioConexion.ajustar(app)
     override fun avisarTarjeta(card: JsonObject) = AvisosOlimpo.notificarTarjeta(app, card)
-    override fun avisarRespuesta(texto: String, titulo: String) = AvisosOlimpo.notificarRespuesta(app, texto, titulo)
+    override fun avisarRespuesta(charla: String, texto: String, titulo: String) = AvisosOlimpo.notificarRespuesta(app, charla, texto, titulo)
     override fun avisarSecreto(texto: String) = AvisosOlimpo.notificarSecreto(app, texto)
 
     /** Si el teléfono no tiene bloqueo de pantalla, falla: sin eso cualquiera podría cambiarlos. */

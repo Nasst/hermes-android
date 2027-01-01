@@ -27,6 +27,23 @@ data class Despertador(
     val porMail: Boolean get() = cuando == null
 }
 
+/** Lo que contó o no pudo hacer al sonar. [seq] crece siempre: se recuerda hasta cuál se mostró. */
+data class AvisoDespertador(val seq: Long, val charla: String, val nombre: String, val texto: String, val fallo: Boolean)
+data class EstadoDespertadores(val activos: Int, val avisos: List<AvisoDespertador>) {
+    /** Del más viejo al más nuevo. Nulo: este equipo nunca miró, y lo de antes ya es historia. */
+    fun sinVer(visto: Long?): List<AvisoDespertador> = if (visto == null) emptyList() else avisos.filter { it.seq > visto }.sortedBy { it.seq }
+    val ultimo: Long get() = avisos.maxOfOrNull { it.seq } ?: 0L
+}
+
+fun estadoDespertadores(j: JsonObject?): EstadoDespertadores? = j?.let {
+    EstadoDespertadores(
+        (it["activos"] as? JsonPrimitive)?.intOrNull ?: 0,
+        it.lista("avisos").mapNotNull { a ->
+            AvisoDespertador(a.seq(), a.txt("sesion_id") ?: return@mapNotNull null, a.txt("nombre").orEmpty(), a.txt("texto").orEmpty(), a.txt("estado") == "fallo")
+        },
+    )
+}
+
 private fun textos(a: JsonElement?): List<String>? = (a as? JsonArray)?.mapNotNull { (it as? JsonPrimitive)?.contentOrNull }
 
 fun despertadorDe(j: JsonObject): Despertador? {

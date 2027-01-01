@@ -16,8 +16,8 @@ data class ChatDatos(
     val marcas: Map<String, Marca>? = null,
     /** Si la charla es una tarea de Teseo. */
     val teseo: DetalleTeseo? = null,
-    /** Respuestas a un despertador que no encontró nada: no se avisan. */
-    val calladas: Set<String> = emptySet(),
+    /** Respuestas a un despertador: se avisan aparte, con [EstadoDespertadores]. */
+    val deDespertadores: Set<String> = emptySet(),
 ) {
     val ultimoSeq: Long get() = entries.lastOrNull()?.seq() ?: 0L
 
@@ -71,12 +71,12 @@ fun sumarSesion(antes: ChatDatos?, vista: JsonObject): ChatDatos {
         marcas = (vista["marcas"] as? JsonArray)?.filterIsInstance<JsonObject>()
             ?.mapNotNull { m -> m.txt("entry_id")?.let { it to Marca(m.txt("motivo"), m.txt("comentario")) } }?.toMap(),
         teseo = detalleTeseo(vista.obj("teseo")),
-        calladas = calladasDe(vista),
+        deDespertadores = (antes?.deDespertadores ?: emptySet()) + deDespertadores(vista),
     )
 }
 
-fun calladasDe(vista: JsonObject): Set<String> =
-    (vista["calladas"] as? JsonArray).orEmpty().mapNotNull { (it as? JsonPrimitive)?.contentOrNull }.toSet()
+fun deDespertadores(vista: JsonObject): Set<String> =
+    (vista["de_despertadores"] as? JsonArray).orEmpty().mapNotNull { (it as? JsonPrimitive)?.contentOrNull }.toSet()
 
 /** «Esto no estuvo bien»: queda anotado para revisarlo después. El asistente no se entera. */
 data class Marca(val motivo: String? = null, val comentario: String? = null)
@@ -202,4 +202,4 @@ fun itemsChat(chat: ChatDatos): List<ItemChat> {
 
 /** Respuesta que hay que avisar: la última, si llegó después de lo que Santiago ya vio. */
 fun respuestaSinVer(chat: ChatDatos, visto: Long?): JsonObject? =
-    chat.entries.lastOrNull(::esRespuestaFinal)?.takeIf { visto != null && it.seq() > visto && it.txt("entry_id") !in chat.calladas }
+    chat.entries.lastOrNull { esRespuestaFinal(it) && it.txt("entry_id") !in chat.deDespertadores }?.takeIf { visto != null && it.seq() > visto }

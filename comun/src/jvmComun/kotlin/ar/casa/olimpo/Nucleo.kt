@@ -51,7 +51,8 @@ object Nucleo {
     /** Charlas con una respuesta que llegó mientras se miraba otra cosa. */
     var sinLeer by androidx.compose.runtime.mutableStateOf<Set<String>>(emptySet())
         private set
-    private var charlaAvisada: String? = null
+    /** La del último aviso. En Android, la del aviso que se tocó. */
+    var charlaAvisada: String? = null
     /** El dictado en curso, o el que terminó y el chat todavía no recogió. */
     var dictado by androidx.compose.runtime.mutableStateOf<Dictado?>(null)
         private set
@@ -160,7 +161,7 @@ object Nucleo {
         sinAsistente = false
         marcasPendientes = emptyList()
         notificadas.clear()
-        plataforma.guardar("notificadas" to null, "chat_visto" to null, "charla" to null, "secretos_visto" to null, "teseo_visto" to null, "marcas_pendientes" to null)
+        plataforma.guardar("notificadas" to null, "chat_visto" to null, "charla" to null, "secretos_visto" to null, "teseo_visto" to null, "despertar_visto" to null, "marcas_pendientes" to null)
         plataforma.borrarAvisos()
     }
 
@@ -168,7 +169,7 @@ object Nucleo {
         soltarAdjuntos()
         detenerConexion()
         plataforma.borrarToken()
-        plataforma.guardar("servidor" to null, "notificadas" to null, "chat_visto" to null, "charla" to null, "secretos_visto" to null, "teseo_visto" to null, "marcas_pendientes" to null)
+        plataforma.guardar("servidor" to null, "notificadas" to null, "chat_visto" to null, "charla" to null, "secretos_visto" to null, "teseo_visto" to null, "despertar_visto" to null, "marcas_pendientes" to null)
         servidor = ""
         tieneToken = false
         datos = EstadoDatos()
@@ -296,6 +297,7 @@ object Nucleo {
         if (compartiendo) irAAtenea()
         avisarSecretoAjeno(nuevo)
         avisarTeseos(nuevo)
+        nuevo.despertadores?.let(::avisarDespertadores)
         refrescarChat()
         ultimaActualizacion = System.currentTimeMillis()
         val pendientes = nuevo.pendientes.filter { it.txt("id") != null }
@@ -319,13 +321,26 @@ object Nucleo {
         if (ultimo != visto) plataforma.guardar("secretos_visto" to ultimo.toString())
     }
 
+    private fun avisarDespertadores(nuevo: EstadoDespertadores) {
+        val visto = plataforma.leer("despertar_visto")?.toLongOrNull()
+        for (a in nuevo.sinVer(visto)) {
+            if (a.charla != charla) sinLeer = sinLeer + a.charla
+            if (!visible) avisar(a.charla, if (a.fallo) tx(Res.string.notif_despertador_fallo) else a.texto, a.nombre)
+        }
+        if (nuevo.ultimo != visto) plataforma.guardar("despertar_visto" to nuevo.ultimo.toString())
+    }
+
+    private fun avisar(deCharla: String, texto: String, titulo: String = tx(Res.string.notif_respuesta)) {
+        charlaAvisada = deCharla
+        plataforma.avisarRespuesta(deCharla, texto, titulo)
+    }
+
     private fun avisarTeseos(nuevo: EstadoDatos) {
         val visto = plataforma.leer("teseo_visto")
         for (t in terminadasSinVer(nuevo.teseo, visto)) {
             if (t.sesion != charla && nuevo.charlas.any { it.id == t.sesion && !it.archivada }) sinLeer = sinLeer + t.sesion
             if (!visible) {
-                charlaAvisada = t.sesion
-                plataforma.avisarRespuesta(nuevo.charlas.firstOrNull { it.id == t.sesion }?.titulo.orEmpty(), tx(if (t.estado == "termino") Res.string.notif_teseo else Res.string.notif_teseo_no_pudo))
+                avisar(t.sesion, nuevo.charlas.firstOrNull { it.id == t.sesion }?.titulo.orEmpty(), tx(if (t.estado == "termino") Res.string.notif_teseo else Res.string.notif_teseo_no_pudo))
             }
         }
         val ultima = maxOf(ultimaTerminada(nuevo.teseo), visto.orEmpty())
@@ -520,12 +535,9 @@ object Nucleo {
             return // al abrirla se ve igual
         }
         val entry = vista.lista("entries").firstOrNull { it.seq() == seq }
-        if (entry == null || !esRespuestaFinal(entry) || id == charla || entry.txt("entry_id") in calladasDe(vista)) return
+        if (entry == null || !esRespuestaFinal(entry) || id == charla || entry.txt("entry_id") in deDespertadores(vista)) return
         sinLeer = sinLeer + id
-        if (!visible) {
-            charlaAvisada = id
-            plataforma.avisarRespuesta(entry.obj("datos")?.txt("texto").orEmpty())
-        }
+        if (!visible) avisar(id, entry.obj("datos")?.txt("texto").orEmpty())
     }
 
     suspend fun memoria(): List<JsonObject> = (red ?: throw RedCaida("sin conexión")).memoria()
@@ -616,7 +628,7 @@ object Nucleo {
     private fun marcarVistoOAvisar() {
         val c = chat ?: return
         val visto = plataforma.leer("chat_visto")?.toLongOrNull()
-        if (!visible && c.teseo == null) respuestaSinVer(c, visto)?.let { charlaAvisada = null; plataforma.avisarRespuesta(it.obj("datos")?.txt("texto").orEmpty()) }
+        if (!visible && c.teseo == null) respuestaSinVer(c, visto)?.let { avisar(c.sesionId, it.obj("datos")?.txt("texto").orEmpty()) }
         // Lo avisado también cuenta como visto: no se avisa dos veces.
         if (visto == null || c.ultimoSeq > visto) plataforma.guardar("chat_visto" to c.ultimoSeq.toString())
     }

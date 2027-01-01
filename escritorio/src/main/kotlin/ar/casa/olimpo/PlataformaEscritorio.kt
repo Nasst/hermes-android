@@ -69,7 +69,7 @@ class PlataformaEscritorio(private val carpeta: Path) : Plataforma {
         avisar(Destino.Tarjeta(id), tx(Res.string.notif_titulo), resumenTarjeta(card).ifBlank { card.txt("titulo").orEmpty() })
     }
 
-    override fun avisarRespuesta(texto: String, titulo: String) = avisar(Destino.Chat, titulo, Markdown.plano(texto))
+    override fun avisarRespuesta(charla: String, texto: String, titulo: String) = avisar(Destino.Chat, titulo, Markdown.plano(texto))
 
     override fun avisarSecreto(texto: String) = avisar(Destino.App, tx(Res.string.notif_secreto), texto)
 

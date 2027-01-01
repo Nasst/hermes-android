@@ -43,7 +43,8 @@ interface Plataforma {
     fun ajustarSegundoPlano()
 
     fun avisarTarjeta(card: JsonObject)
-    fun avisarRespuesta(texto: String, titulo: String = tx(Res.string.notif_respuesta))
+    /** Cada charla tiene su aviso: uno nuevo reemplaza al anterior de la misma. */
+    fun avisarRespuesta(charla: String, texto: String, titulo: String)
     fun avisarSecreto(texto: String)
     fun cancelarTarjeta(id: String)
     fun borrarAvisos()

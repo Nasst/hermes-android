@@ -84,12 +84,13 @@ object AvisosOlimpo {
         nm(c).notify(id.hashCode(), n.build())
     }
 
-    fun notificarRespuesta(c: Context, texto: String, titulo: String) {
-        val intent = Intent(c, MainActivity::class.java).setAction(MainActivity.ACCION_ABRIR_CHAT)
+    fun notificarRespuesta(c: Context, charla: String, texto: String, titulo: String) {
+        val intent = Intent(c, MainActivity::class.java).setAction(MainActivity.ACCION_ABRIR_CHAT).putExtra(MainActivity.EXTRA_CHARLA, charla)
             .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP)
-        val abrir = PendingIntent.getActivity(c, ID_RESPUESTA, intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+        val abrir = PendingIntent.getActivity(c, charla.hashCode(), intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         val plano = Markdown.plano(texto).take(600)
         nm(c).notify(
+            charla,
             ID_RESPUESTA,
             Notification.Builder(c, CANAL_RESPUESTAS)
                 .setSmallIcon(R.drawable.aviso_olimpo)
@@ -121,7 +122,7 @@ object AvisosOlimpo {
         )
     }
 
-    fun cancelarRespuesta(c: Context) = nm(c).cancel(ID_RESPUESTA)
+    fun cancelarRespuesta(c: Context) = nm(c).activeNotifications.filter { it.id == ID_RESPUESTA }.forEach { nm(c).cancel(it.tag, it.id) }
 
     fun cancelarTarjeta(c: Context, id: String) {
         nm(c).cancel(id.hashCode())
