@@ -215,10 +215,10 @@ fun RaizOlimpo(tarjetaInicial: String?, alConsumirTarjeta: () -> Unit, abrirChat
                 )
             }
             BoxWithConstraints {
-                val conLista = maxWidth >= 1100.dp && !Nucleo.sinAsistente
+                val conLista = maxWidth >= 1160.dp && !Nucleo.sinAsistente
                 if (maxWidth >= 840.dp) Row(Modifier.fillMaxSize()) {
                     if (conLista) {
-                        Box(Modifier.width(250.dp)) { ListaCharlas(alVolver = null) }
+                        Box(Modifier.width(310.dp)) { ListaCharlas(alVolver = null) }
                         Box(Modifier.width(1.dp).fillMaxHeight().background(col.line))
                     }
                     Column(Modifier.weight(1.3f)) {

@@ -66,6 +66,7 @@ class MainActivity : ComponentActivity() {
         val ajenos = uris.filter { it.scheme == "content" && it.authority?.startsWith(packageName) != true }
         if (ajenos.isNotEmpty()) Nucleo.adjuntar(ajenos.map { archivoLocal(this, it) })
         intent.getStringExtra(Intent.EXTRA_TEXT)?.let { Nucleo.textoCompartido = it }
+        Nucleo.irAAtenea()
         abrirChat = true
     }
 

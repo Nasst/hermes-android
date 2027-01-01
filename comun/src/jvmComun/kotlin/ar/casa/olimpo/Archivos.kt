@@ -55,19 +55,19 @@ fun nombreLibre(carpeta: File, nombre: String): File {
 enum class FaseAdjunto { SUBIENDO, LISTO, FALLO }
 
 /** Un archivo que va a ir en el próximo mensaje. Se empieza a subir apenas se elige. */
-class Adjunto(val local: ArchivoLocal, private val red: () -> RedOlimpo?, private val maximo: Long, private val alcance: CoroutineScope) {
-    var fase by mutableStateOf(FaseAdjunto.SUBIENDO)
+class Adjunto(val local: ArchivoLocal, private val red: () -> RedOlimpo?, private val maximo: Long, private val alcance: CoroutineScope, yaEsta: Archivo? = null) {
+    var fase by mutableStateOf(if (yaEsta == null) FaseAdjunto.SUBIENDO else FaseAdjunto.LISTO)
         private set
     /** De 0 a 1; negativo si no se sabe cuánto falta. */
     var avance by mutableFloatStateOf(0f)
         private set
-    var archivo by mutableStateOf<Archivo?>(null)
+    var archivo by mutableStateOf(yaEsta)
         private set
     var error by mutableStateOf<Throwable?>(null)
         private set
     /** Pasa el máximo o el servidor no lo quiere: insistir no sirve. */
     val puedeReintentar: Boolean get() = fase == FaseAdjunto.FALLO && error !is MuyGrande && (error as? ErrorApi)?.codigo != 413
-    private var trabajo = subir()
+    private var trabajo = if (yaEsta == null) subir() else Job().apply { complete() }
 
     fun reintentar() {
         if (puedeReintentar) trabajo = subir()

@@ -43,15 +43,25 @@ fun PantallaChat(borrador: String, alEscribir: (String) -> Unit, alAbrirTarjeta:
     var error by remember { mutableStateOf<String?>(null) }
     val items = remember(chat) { chat?.let(::itemsChat).orEmpty().asReversed() }
     val marcas = chat?.let { marcasVisibles(it, Nucleo.marcasPendientes) }
+    val ultimoRecorrido = items.firstOrNull { it is ItemChat.Recorrido }
     val lista = remember(chat?.sesionId) { LazyListState() }
     LaunchedEffect(items.firstOrNull()?.clave) { if (lista.firstVisibleItemIndex <= 2) lista.scrollToItem(0) }
     LaunchedEffect(chat?.respondiendo) { if (chat?.respondiendo != true) cortando = false }
 
-    val recibe = Nucleo.datos.archivos != null
+    // La lista sabe antes que el chat cómo sigue una tarea.
+    val tarea = chat?.teseo?.tarea?.let { Nucleo.datos.teseo.tareas[it.sesion]?.takeIf { nueva -> !nueva.abierta } ?: it }
+    val sinEmpezar = chat != null && tarea == null && items.isEmpty()
+    val paraTeseo = sinEmpezar && Nucleo.paraTeseo && Nucleo.datos.teseo.prendido
+    val conTeseo = tarea != null || paraTeseo
+    val acento = if (conTeseo) col.teseo else col.acc
+    val recibe = Nucleo.datos.archivos != null && !conTeseo
     Column(Modifier.fillMaxSize().then(if (recibe && !Nucleo.subiendo) Modifier.soltarArchivos(Nucleo::adjuntar) else Modifier)) {
         if (alVerCharlas != null && !Nucleo.sinAsistente) BarraCharla(alVerCharlas)
+        tarea?.let { AccesosTeseo(it, conNombre = alVerCharlas == null) }
+        if (sinEmpezar && Nucleo.datos.teseo.prendido) ElegirAgente()
         Box(Modifier.weight(1f).fillMaxWidth()) {
-            if (items.isEmpty()) {
+            if (paraTeseo) PresentacionTeseo(Modifier.align(Alignment.BottomCenter))
+            else if (items.isEmpty()) {
                 Txt(
                     stringResource(if (Nucleo.sinAsistente) Res.string.chat_sin_asistente else if (chat == null) Res.string.chat_cargando else Res.string.chat_vacio),
                     Modifier.align(Alignment.Center).padding(24.dp), color = col.mut, tam = 15.5,
@@ -61,7 +71,7 @@ fun PantallaChat(borrador: String, alEscribir: (String) -> Unit, alAbrirTarjeta:
                     Modifier.fillMaxSize(), state = lista, reverseLayout = true,
                     contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
-                ) { items(items, key = { it.clave }) { FilaChat(it, marcas, chat?.respondiendo == true) } }
+                ) { items(items, key = { it.clave }) { FilaChat(it, marcas, chat, it === ultimoRecorrido) } }
             }
         }
         Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -75,8 +85,8 @@ fun PantallaChat(borrador: String, alEscribir: (String) -> Unit, alAbrirTarjeta:
             if (Nucleo.datos.archivos?.pocoLugar == true) Pendiente(Ic.alerta, stringResource(Res.string.archivos_poco_lugar), alVerArchivos)
             if (chat?.respondiendo == true) {
                 Row(Modifier.fillMaxWidth().padding(start = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.size(8.dp).clip(RoundedCornerShape(50)).background(col.acc))
-                    Txt(stringResource(if (cortando) Res.string.chat_cortando else Res.string.chat_pensando), Modifier.weight(1f).padding(start = 10.dp), tam = 14.5, color = col.mut)
+                    Box(Modifier.size(8.dp).clip(RoundedCornerShape(50)).background(acento))
+                    Txt(if (cortando) stringResource(Res.string.chat_cortando) else if (tarea != null) haceCuanto(tarea) else stringResource(Res.string.chat_pensando), Modifier.weight(1f).padding(start = 10.dp), tam = 14.5, color = col.mut)
                     if (!cortando) Txt(
                         stringResource(Res.string.chat_cortar),
                         Modifier.clip(RoundedCornerShape(12.dp)).clickable {
@@ -86,33 +96,16 @@ fun PantallaChat(borrador: String, alEscribir: (String) -> Unit, alAbrirTarjeta:
                                 runCatching { Nucleo.abortar() }.onFailure { cortando = false; error = Nucleo.mensajeError(it) }
                             }
                         }.padding(horizontal = 14.dp, vertical = 10.dp),
-                        tam = 15.0, peso = 600, color = col.acc,
+                        tam = 15.0, peso = 600, color = acento,
                     )
                 }
             }
-            if (chat?.estadoCabeza == "error") {
-                Txt(stringResource(Res.string.chat_error, chat.detalleCabeza ?: "—"), Modifier.padding(horizontal = 6.dp), tam = 14.0, color = col.danger, lineas = 4)
+            if (chat?.estadoCabeza == "error" && tarea?.abierta != false) {
+                Txt(stringResource(if (tarea != null) Res.string.teseo_error else Res.string.chat_error, chat.detalleCabeza ?: "—"), Modifier.padding(horizontal = 6.dp), tam = 14.0, color = col.danger, lineas = 4)
             }
             (error ?: Nucleo.errorEnvio)?.let { Txt(it, Modifier.padding(horizontal = 6.dp), tam = 14.0, color = col.danger) }
-            val adjuntos = Nucleo.adjuntos
-            val subiendo = Nucleo.subiendo
-            val puede = chat != null && Nucleo.envio == null && (borrador.isNotBlank() || adjuntos.isNotEmpty())
-            val etiqueta = stringResource(Res.string.chat_escribir)
             val escrito by rememberUpdatedState(borrador)
-            fun enviar() {
-                if (!puede) return
-                cortando = false
-                error = null
-                Nucleo.mandar(borrador.trim()) { alEscribir("") }
-            }
-            // Si no pudo salir, vuelve al campo, delante de lo que se haya escrito mientras tanto.
-            LaunchedEffect(Nucleo.textoDevuelto) {
-                Nucleo.textoDevuelto?.let { alEscribir(listOf(it, escrito).filter(String::isNotBlank).joinToString("\n")) }
-                Nucleo.textoDevuelto = null
-            }
-            var sinMicrofono by remember { mutableStateOf(false) }
-            val hablar = conMicrofono { if (it) { sinMicrofono = false; Nucleo.dictar() } else sinMicrofono = true }
-            if (sinMicrofono) Txt(stringResource(Res.string.dictado_sin_permiso), Modifier.padding(horizontal = 6.dp), tam = 14.0, color = col.danger)
+            // Antes que nada de lo que sigue: aunque la tarea termine, el micrófono abierto siempre se ve y se puede cortar.
             val dictado = Nucleo.dictado
             LaunchedEffect(dictado, dictado?.fase) {
                 if (dictado?.fase == FaseDictado.LISTO) {
@@ -120,14 +113,59 @@ fun PantallaChat(borrador: String, alEscribir: (String) -> Unit, alAbrirTarjeta:
                     Nucleo.soltarDictado()
                 }
             }
+            if (dictado != null) {
+                if (Nucleo.adjuntos.isNotEmpty()) FilaAdjuntos(Nucleo.adjuntos, bloqueado = Nucleo.subiendo)
+                Dictando(dictado, borrador)
+                return@Column
+            }
+            val devuelto = Nucleo.textoDevuelto?.takeIf { it.first == chat?.sesionId }?.second
+            if (tarea != null && !tarea.abierta) {
+                var ocupado by remember { mutableStateOf(false) }
+                // No le llegó, y ya no hay campo a donde devolverlo.
+                if (devuelto != null) SelectionContainer { Txt(stringResource(Res.string.teseo_no_llego, devuelto), Modifier.padding(horizontal = 6.dp), tam = 14.0, color = col.mut) }
+                TeseoTermino(tarea, chat?.teseo?.archivos.orEmpty().isNotEmpty(), { accion ->
+                    if (!ocupado) alcance.launch {
+                        ocupado = true
+                        error = null
+                        runCatching { accion() }.onFailure { error = Nucleo.mensajeError(it) }
+                        ocupado = false
+                    }
+                }, ocupado)
+                return@Column
+            }
+            if (tarea?.estado == "en_cola") return@Column // todavía no escucha
+            val adjuntos = Nucleo.adjuntos
+            val subiendo = Nucleo.subiendo
+            val puede = chat != null && Nucleo.envio == null && (if (conTeseo) borrador.isNotBlank() && adjuntos.isEmpty() else borrador.isNotBlank() || adjuntos.isNotEmpty())
+            val etiqueta = stringResource(if (paraTeseo) Res.string.teseo_escribir else if (conTeseo) Res.string.teseo_agregar else Res.string.chat_escribir)
+            fun enviar() {
+                if (!puede) return
+                cortando = false
+                error = null
+                if (Nucleo.paraTeseo && !conTeseo) { // se empezó desde otro equipo: no mandarle a Atenea lo que era para Teseo
+                    Nucleo.paraTeseo = false
+                    error = tx(Res.string.teseo_charla_ocupada)
+                    return
+                }
+                val tarea = borrador.trim()
+                if (paraTeseo) Nucleo.lanzarTeseo(tarea) { if (escrito.trim() == tarea) alEscribir("") } else Nucleo.mandar(borrador.trim()) { alEscribir("") }
+            }
+            // Si no pudo salir, vuelve al campo, delante de lo que se haya escrito mientras tanto.
+            LaunchedEffect(devuelto) {
+                if (devuelto == null) return@LaunchedEffect
+                alEscribir(listOf(devuelto, escrito).filter(String::isNotBlank).joinToString("\n"))
+                Nucleo.textoDevuelto = null
+            }
+            var sinMicrofono by remember { mutableStateOf(false) }
+            val hablar = conMicrofono { if (it) { sinMicrofono = false; Nucleo.dictar() } else sinMicrofono = true }
+            if (sinMicrofono) Txt(stringResource(Res.string.dictado_sin_permiso), Modifier.padding(horizontal = 6.dp), tam = 14.0, color = col.danger)
             LaunchedEffect(Nucleo.textoCompartido) {
                 Nucleo.textoCompartido?.let { alEscribir(listOf(escrito, it).filter(String::isNotBlank).joinToString("\n")) }
                 Nucleo.textoCompartido = null
             }
-            if (adjuntos.isNotEmpty()) FilaAdjuntos(adjuntos, bloqueado = subiendo)
-            if (dictado != null) {
-                Dictando(dictado, borrador)
-                return@Column
+            if (adjuntos.isNotEmpty()) {
+                FilaAdjuntos(adjuntos, bloqueado = subiendo)
+                if (conTeseo) Txt(stringResource(Res.string.teseo_sin_archivos), Modifier.padding(horizontal = 6.dp), tam = 14.0, color = col.mut)
             }
             val foco = remember { FocusRequester() }
             if (ENTER_ENVIA) LaunchedEffect(Unit) { foco.requestFocus() }
@@ -139,7 +177,7 @@ fun PantallaChat(borrador: String, alEscribir: (String) -> Unit, alAbrirTarjeta:
                         if (it.isBlank()) Nucleo.olvidarIntento()
                         alEscribir(it)
                     },
-                    readOnly = subiendo,
+                    readOnly = subiendo || (paraTeseo && Nucleo.envio != null),
                     modifier = Modifier.weight(1f).focusRequester(foco).onPreviewKeyEvent {
                         if (recibe && !subiendo && it.type == KeyEventType.KeyDown && it.key == Key.V && it.isCtrlPressed) {
                             val pegados = archivosPegados()
@@ -154,7 +192,7 @@ fun PantallaChat(borrador: String, alEscribir: (String) -> Unit, alAbrirTarjeta:
                     }.semantics { contentDescription = etiqueta },
                     maxLines = 6,
                     textStyle = TextStyle(color = col.ink, fontSize = 16.5.sp, lineHeight = 23.sp, fontFamily = Figtree),
-                    cursorBrush = SolidColor(col.acc),
+                    cursorBrush = SolidColor(acento),
                     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
                     decorationBox = { interior ->
                         Box(
@@ -179,8 +217,8 @@ fun PantallaChat(borrador: String, alEscribir: (String) -> Unit, alAbrirTarjeta:
                     Icono(Ic.parar, 18.dp, col.ink, desc = stringResource(Res.string.archivo_no_mandar))
                 } else if (!Nucleo.datos.dictado || borrador.isNotBlank() || adjuntos.isNotEmpty()) BotonIcono(
                     Ic.enviar, stringResource(Res.string.chat_enviar),
-                    Modifier.clip(RoundedCornerShape(50)).background(if (puede) col.acc else col.soft),
-                    color = if (puede) col.onacc else col.mut, tam = 48.dp,
+                    Modifier.clip(RoundedCornerShape(50)).background(if (puede) acento else col.soft),
+                    color = if (!puede) col.mut else if (conTeseo) col.onteseo else col.onacc, tam = 48.dp,
                 ) {
                     enviar()
                 }
@@ -246,7 +284,8 @@ fun Pendiente(icono: String, texto: String, toque: () -> Unit) = Row(
 }
 
 @Composable
-private fun FilaChat(item: ItemChat, marcas: Map<String, Marca>?, respondiendo: Boolean) {
+private fun FilaChat(item: ItemChat, marcas: Map<String, Marca>?, chat: ChatDatos?, ultimoRecorrido: Boolean) {
+    val respondiendo = chat?.respondiendo == true
     val marca = @Composable { if (marcas != null) Bandera(marcas[item.clave]) { Nucleo.marcar(item.clave, it) } }
     when (item) {
         is ItemChat.Mio -> Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.End) {
@@ -271,6 +310,9 @@ private fun FilaChat(item: ItemChat, marcas: Map<String, Marca>?, respondiendo: 
         is ItemChat.Aviso -> Nota(stringResource(Res.string.chat_aviso))
         is ItemChat.Corte -> Nota(stringResource(Res.string.chat_cortada))
         is ItemChat.Resumen -> Nota(stringResource(Res.string.chat_resumida))
+        is ItemChat.Recorrido -> chat?.teseo?.let { FilaRecorrido(item, it.tarea, ultimoRecorrido) }
+        is ItemChat.Captura -> chat?.let { FilaCaptura(item, it.sesionId) }
+        is ItemChat.Resultado -> FilaResultado(item.detalle)
     }
 }
 

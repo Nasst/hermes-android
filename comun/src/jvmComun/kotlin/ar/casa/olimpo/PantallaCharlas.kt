@@ -10,6 +10,11 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.foundation.border
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -53,6 +58,10 @@ fun BarraCharla(alVerCharlas: () -> Unit) {
             ) {
                 Icono(Ic.lista, 20.dp, col.mut)
                 Txt(nombreCharla(actual), Modifier.weight(1f, fill = false), tam = 15.5, peso = 600, lineas = 1)
+                if (actual?.teseo != null) Txt(
+                    nombreAgente(true), Modifier.clip(RoundedCornerShape(8.dp)).background(col.teseo.copy(alpha = .13f)).padding(horizontal = 9.dp, vertical = 2.dp),
+                    tam = 13.0, peso = 600, color = col.teseo, lineas = 1,
+                )
                 if (Nucleo.sinLeer.isNotEmpty()) Punto()
             }
             BotonIcono(Ic.mas, stringResource(Res.string.charla_empezar)) { hacer { Nucleo.nuevaCharla() } }
@@ -69,8 +78,11 @@ private fun Punto() = Box(Modifier.size(8.dp).clip(RoundedCornerShape(50)).backg
 fun ListaCharlas(alVolver: (() -> Unit)?) {
     var archivadas by remember { mutableStateOf(false) }
     var editando by remember { mutableStateOf<Charla?>(null) }
+    var filtro by rememberSaveable { mutableStateOf<String?>(null) }
     val (error, hacer) = conError()
     val todas = Nucleo.datos.charlas
+    val hayTeseo = Nucleo.datos.teseo.prendido || todas.any { it.teseo != null }
+    val elegido = filtro.takeIf { hayTeseo }
     Column(Modifier.fillMaxSize()) {
         Row(
             Modifier.fillMaxWidth().padding(start = if (alVolver == null) 18.dp else 6.dp, end = 8.dp, top = 10.dp, bottom = 4.dp),
@@ -81,9 +93,14 @@ fun ListaCharlas(alVolver: (() -> Unit)?) {
             BotonIcono(Ic.mas, stringResource(Res.string.charla_empezar)) { hacer { Nucleo.nuevaCharla(); alVolver?.invoke() } }
         }
         error?.let { Txt(it, Modifier.padding(horizontal = 18.dp), tam = 14.0, color = col.danger) }
+        if (hayTeseo) Row(Modifier.padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 6.dp), Arrangement.spacedBy(8.dp)) {
+            FiltroAgente(stringResource(Res.string.charlas_todas), null, elegido == null) { filtro = null }
+            FiltroAgente(nombreAgente(false), col.acc, elegido == "atenea") { filtro = "atenea" }
+            FiltroAgente(nombreAgente(true), col.teseo, elegido == "teseo") { filtro = "teseo" }
+        }
         LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp)) {
-            items(todas.filter { it.archivada == archivadas }, key = { it.id }) { c ->
-                FilaCharla(c, { Nucleo.elegirCharla(c.id); alVolver?.invoke() }) { editando = c }
+            items(todas.filter { it.archivada == archivadas && (elegido == null || (it.teseo != null) == (elegido == "teseo")) }, key = { it.id }) { c ->
+                FilaCharla(c, hayTeseo, { Nucleo.elegirCharla(c.id); alVolver?.invoke() }) { editando = c }
             }
             if (archivadas || todas.any { it.archivada }) item {
                 TextButton(onClick = { archivadas = !archivadas }) {
@@ -96,14 +113,32 @@ fun ListaCharlas(alVolver: (() -> Unit)?) {
 }
 
 @Composable
-private fun FilaCharla(c: Charla, toque: () -> Unit, alEditar: () -> Unit) = Row(
+private fun FiltroAgente(texto: String, color: Color?, elegido: Boolean, toque: () -> Unit) = Row(
+    Modifier.clip(RoundedCornerShape(12.dp)).background(if (elegido) col.soft else col.bg).border(1.dp, if (elegido) col.ink else col.line, RoundedCornerShape(12.dp))
+        .selectable(elegido, role = Role.Tab, onClick = toque).padding(horizontal = 12.dp, vertical = 9.dp),
+    Arrangement.spacedBy(7.dp), Alignment.CenterVertically,
+) {
+    if (color != null) Box(Modifier.size(8.dp).clip(RoundedCornerShape(50)).background(color))
+    Txt(texto, tam = 14.0, peso = 600, lineas = 1)
+}
+
+/** [conAgente]: dice de quién es. Con un solo agente no hace falta. */
+@Composable
+private fun FilaCharla(c: Charla, conAgente: Boolean, toque: () -> Unit, alEditar: () -> Unit) = Row(
     Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(if (c.id == Nucleo.charla) col.soft else col.bg)
         .clickable(onClick = toque).padding(start = 12.dp),
-    Arrangement.spacedBy(8.dp), Alignment.CenterVertically,
+    Arrangement.spacedBy(if (conAgente) 12.dp else 8.dp), Alignment.CenterVertically,
 ) {
+    if (conAgente) InsigniaAgente(c.teseo != null)
     Column(Modifier.weight(1f).padding(vertical = 9.dp), Arrangement.spacedBy(2.dp)) {
         Txt(nombreCharla(c), tam = 15.5, peso = if (c.id == Nucleo.charla) 600 else 400, lineas = 1)
-        Txt(textoFecha(c.actualizada), tam = 12.5, color = col.mut, lineas = 1)
+        val cuando = c.teseo?.let { estadoTarea(it) } ?: textoFecha(c.actualizada)
+        if (!conAgente) Txt(cuando, tam = 12.5, color = col.mut, lineas = 1)
+        else Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+            Txt(nombreAgente(c.teseo != null), tam = 12.5, peso = 600, color = if (c.teseo != null) col.teseo else col.acc, lineas = 1)
+            if (c.teseo != null) Txt(c.teseo.plantilla, Modifier.weight(1f, fill = false), tam = 12.5, color = col.mut, lineas = 1)
+            Txt("· $cuando", tam = 12.5, color = col.mut, lineas = 1)
+        }
     }
     if (c.id in Nucleo.sinLeer) Punto()
     BotonIcono(Ic.puntos, stringResource(Res.string.charla_cambiar), color = col.mut, toque = alEditar)

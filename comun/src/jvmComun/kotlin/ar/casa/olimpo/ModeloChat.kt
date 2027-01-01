@@ -14,12 +14,14 @@ data class ChatDatos(
     val detalleCabeza: String? = null,
     /** Por entrada. Nulo: ese Olimpo todavía no guarda marcas. */
     val marcas: Map<String, Marca>? = null,
+    /** Si la charla es una tarea de Teseo. */
+    val teseo: DetalleTeseo? = null,
 ) {
     val ultimoSeq: Long get() = entries.lastOrNull()?.seq() ?: 0L
 
     /** ¿Hay algo que el asistente todavía tiene que contestar? */
     val respondiendo: Boolean
-        get() = estadoCabeza != "error" && (pendientes.isNotEmpty() || (entries.isNotEmpty() && !cierraTurno(entries.last())))
+        get() = if (teseo != null) teseo.tarea.abierta else estadoCabeza != "error" && (pendientes.isNotEmpty() || (entries.isNotEmpty() && !cierraTurno(entries.last())))
 }
 
 fun JsonObject.seq(): Long = (this["seq"] as? JsonPrimitive)?.longOrNull ?: 0L
@@ -35,19 +37,21 @@ fun esRespuestaFinal(entry: JsonObject): Boolean = entry.txt("rol") == "asistent
 /** El asistente permanente: la sesión de asistente más antigua. El servidor las manda de nueva a vieja. */
 fun sesionAsistente(snapshot: JsonObject): JsonObject? = snapshot.lista("sesiones").lastOrNull { it.txt("tipo") == "asistente" }
 
-data class Charla(val id: String, val titulo: String?, val actualizada: String, val archivada: Boolean)
+/** [teseo]: su tarea, si no es una charla con Atenea. */
+data class Charla(val id: String, val titulo: String?, val actualizada: String, val archivada: Boolean, val teseo: TareaTeseo? = null)
 
-/** Las charlas del asistente permanente, de la más reciente a la más vieja. Las de otros agentes no van. */
-fun charlasDe(snapshot: JsonObject): List<Charla> {
+/** Las charlas del asistente permanente y las tareas de Teseo, de la más reciente a la más vieja. Las de otros agentes no van. */
+fun charlasDe(snapshot: JsonObject, tareas: Map<String, TareaTeseo> = emptyMap()): List<Charla> {
     val entorno = sesionAsistente(snapshot)?.txt("entorno_id") ?: return emptyList()
-    return snapshot.lista("sesiones").filter { it.txt("entorno_id") == entorno && it.txt("tipo") == "asistente" }.mapNotNull {
-        Charla(it.txt("id") ?: return@mapNotNull null, it.txt("titulo"), it.txt("actualizada_en").orEmpty(), it.txt("estado") == "archivada")
+    return snapshot.lista("sesiones").filter { (it.txt("entorno_id") == entorno && it.txt("tipo") == "asistente") || it.txt("id") in tareas }.mapNotNull {
+        val id = it.txt("id") ?: return@mapNotNull null
+        Charla(id, it.txt("titulo"), it.txt("actualizada_en").orEmpty(), it.txt("estado") == "archivada", tareas[id])
     }.sortedByDescending { it.actualizada }
 }
 
-/** La que se muestra: la elegida si sigue estando; si no, la más reciente sin archivar. */
+/** La que se muestra: la elegida si sigue estando; si no, la más reciente sin archivar, mejor con Atenea. */
 fun charlaAMostrar(charlas: List<Charla>, elegida: String?): String? =
-    (charlas.firstOrNull { it.id == elegida } ?: charlas.firstOrNull { !it.archivada } ?: charlas.firstOrNull())?.id
+    (charlas.firstOrNull { it.id == elegida } ?: charlas.firstOrNull { !it.archivada && it.teseo == null } ?: charlas.firstOrNull { !it.archivada } ?: charlas.firstOrNull())?.id
 
 /** Suma lo que trajo `GET /v1/sesiones/{id}`; repetir entradas ya vistas no las duplica. */
 fun sumarSesion(antes: ChatDatos?, vista: JsonObject): ChatDatos {
@@ -64,6 +68,7 @@ fun sumarSesion(antes: ChatDatos?, vista: JsonObject): ChatDatos {
         detalleCabeza = cabeza?.txt("detalle"),
         marcas = (vista["marcas"] as? JsonArray)?.filterIsInstance<JsonObject>()
             ?.mapNotNull { m -> m.txt("entry_id")?.let { it to Marca(m.txt("motivo"), m.txt("comentario")) } }?.toMap(),
+        teseo = detalleTeseo(vista.obj("teseo")),
     )
 }
 
@@ -127,14 +132,20 @@ sealed interface ItemChat {
     data class Aviso(override val clave: String) : ItemChat
     data class Corte(override val clave: String) : ItemChat
     data class Resumen(override val clave: String) : ItemChat
+    /** Lo que hizo Teseo desde lo último que se le escribió. */
+    data class Recorrido(override val clave: String, val pasos: List<PasoTeseo>) : ItemChat
+    /** Lo último que miró Teseo. */
+    data class Captura(override val clave: String, val ref: String, val sitio: String?) : ItemChat
+    /** Lo que entregó Teseo. */
+    data class Resultado(override val clave: String, val detalle: DetalleTeseo) : ItemChat
 }
 
 private fun archivosDe(datos: JsonObject) = datos.lista("archivos").mapNotNull(::archivoDe)
 
-private fun sobre(resultado: String?): JsonObject? =
+internal fun sobre(resultado: String?): JsonObject? =
     resultado?.let { runCatching { Json.parseToJsonElement(it) as? JsonObject }.getOrNull() }
 
-private fun estadoPaso(resultado: String?): EstadoPaso {
+internal fun estadoPaso(resultado: String?): EstadoPaso {
     if (resultado == null) return EstadoPaso.EN_CURSO
     val sobre = sobre(resultado)
     val interno = sobre?.obj("resultado")?.txt("estado")
@@ -147,6 +158,7 @@ private fun estadoPaso(resultado: String?): EstadoPaso {
 
 /** Lo que se ve en pantalla, en orden. Las herramientas van con lo último que contó el asistente. */
 fun itemsChat(chat: ChatDatos): List<ItemChat> {
+    chat.teseo?.let { return itemsTeseo(chat, it) }
     val resultados = chat.entries.filter { it.txt("rol") == "herramienta" }
         .associate { it.txt("entry_id") to it.obj("datos")?.txt("texto") }
     val items = mutableListOf<ItemChat>()

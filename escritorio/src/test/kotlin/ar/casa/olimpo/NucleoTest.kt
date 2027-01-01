@@ -27,6 +27,8 @@ class NucleoTest {
     @Volatile private var demora = 0L
     @Volatile private var perderRespuesta = false
     @Volatile private var andan = true
+    private val encargos = CopyOnWriteArrayList<Pair<String, String>>()
+    @Volatile private var terminada = false
 
     private fun HttpExchange.dar(texto: String, codigo: Int = 200) {
         val b = texto.toByteArray()
@@ -44,11 +46,22 @@ class NucleoTest {
         if (perderRespuesta) x.dar("{}", 502) else x.dar("""{"id":"$id","sesion_id":"s1","texto":"${m.txt("texto")}"}""")
     }
 
+    private fun tarea() = """{"sesion_id":"t1","plantilla":"comparar","plantilla_nombre":"Comparar","accesos":"y","tarea":"${encargos[0].second}","estado":"${if (terminada) "termino" else "trabajando"}","informe":"listo","archivos":[]}"""
+
     private fun atender(x: HttpExchange) {
         val ruta = x.requestURI.path
         when {
             ruta == "/v1/salud" -> x.dar("{}")
-            ruta == "/v1/estado" -> x.dar("""{"api":3,"ultimo_seq":5,"sesiones":[{"id":"s1","tipo":"asistente","entorno_id":"e","estado":"activa","actualizada_en":"2026-12-31T00:00:00Z"}]}""")
+            ruta == "/v1/estado" -> x.dar("""{"api":3,"ultimo_seq":5,"sesiones":[{"id":"s1","tipo":"asistente","entorno_id":"e","estado":"activa","actualizada_en":"2026-12-31T00:00:00Z"}${if (encargos.isEmpty()) "" else ",{\"id\":\"t1\",\"tipo\":\"teseo\",\"entorno_id\":\"e2\",\"titulo\":\"termo\",\"actualizada_en\":\"2026-12-31T01:00:00Z\"}"}],
+                "teseo":{"prendido":true,"plantillas":[{"id":"comparar","nombre":"Comparar","para":"x","accesos":"y"}],"tareas":[${if (encargos.isEmpty()) "" else tarea()}]}}""")
+            ruta == "/v1/teseos" -> {
+                val m = Json.parseToJsonElement(x.requestBody.readBytes().decodeToString()).jsonObject
+                if (encargos.none { it.first == m.txt("id") }) encargos += m.txt("id")!! to m.txt("tarea")!!
+                Thread.sleep(demora)
+                if (perderRespuesta) x.dar("{}", 502) else x.dar(tarea(), 201)
+            }
+            ruta == "/v1/teseos/t1/pasar" -> x.dar("""{"charla":{"id":"s1"},"archivos":[{"id":"arc_${System.nanoTime()}","nombre":"informe.md","tipo":"text/markdown","tamano":9,"vista":false}]}""", 201)
+            ruta == "/v1/sesiones/t1" -> x.dar("""{"id":"t1","entorno_id":"e2","cabeza":{"estado":"idle"},"entries":[],"pendientes":[],"teseo":${tarea()}}""")
             ruta == "/v1/eventos" -> {
                 eventos += System.nanoTime() / 1_000_000
                 if (!andan) return x.dar("{}", 503)
@@ -114,6 +127,62 @@ class NucleoTest {
         p.cuadros(5)
         assertEquals("", p.borrador)
         assertEquals(listOf("comprar pan"), mensajes.map { it.second })
+        p.cerrar()
+    }
+
+    @Test fun `lo que se le escribe a cada agente le llega a ese`() = conectado {
+        val p = Pantalla("un termo", this)
+        Nucleo.paraTeseo = true
+        perderRespuesta = true
+        p.cuadros(10)
+        p.enter()
+        hasta { Nucleo.envio == null && Nucleo.errorEnvio != null }
+        assertEquals("un termo", p.borrador)
+        perderRespuesta = false
+        p.cuadros(5)
+        p.enter()
+        hasta { Nucleo.charla == "t1" && Nucleo.chat != null }
+        p.cuadros(5)
+        assertEquals("", p.borrador)
+        assertEquals(listOf("un termo"), encargos.map { it.second }) // insistir no lanzó otra
+        assertTrue(mensajes.isEmpty())
+
+        // Compartir desde otra app va a Atenea, no a la tarea abierta.
+        Nucleo.irAAtenea()
+        assertEquals("s1", Nucleo.charla)
+        // Pasar dos veces no repite lo adjunto, y no manda nada.
+        terminada = true
+        repeat(2) { Nucleo.pasarAAtenea("t1") }
+        assertEquals(listOf("informe.md"), Nucleo.adjuntos.map { it.local.nombre })
+        assertTrue(mensajes.isEmpty())
+        Nucleo.sacarAdjunto(Nucleo.adjuntos.single())
+
+        // La charla dejó de estar vacía mientras se escribía para Teseo: no sale para Atenea.
+        hasta { Nucleo.chat?.sesionId == "s1" }
+        Nucleo.paraTeseo = true
+        mensajes += "cmd_otro" to "desde la PC"
+        Nucleo.elegirCharla("s1")
+        hasta { Nucleo.chat?.pendientes?.isNotEmpty() == true }
+        p.borrador = "otro termo"
+        p.cuadros(5)
+        p.enter()
+        p.cuadros(5)
+        assertEquals("otro termo", p.borrador)
+        assertEquals(1, mensajes.size)
+        p.cerrar()
+    }
+
+    @Test fun `lo que no le llego a una tarea vuelve sólo en su charla`() = conectado {
+        encargos += "x" to "un termo"
+        Nucleo.nuevaCharla() // trae la lista de nuevo
+        Nucleo.textoDevuelto = "t1" to "que sea rojo"
+        val p = Pantalla("", this)
+        p.cuadros(10)
+        assertEquals("", p.borrador) // está abierta la de Atenea
+        Nucleo.elegirCharla("t1")
+        hasta { Nucleo.chat?.sesionId == "t1" }
+        p.cuadros(10)
+        assertEquals("que sea rojo", p.borrador)
         p.cerrar()
     }
 

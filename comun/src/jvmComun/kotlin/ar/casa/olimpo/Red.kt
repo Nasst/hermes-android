@@ -95,6 +95,18 @@ class RedOlimpo(private val base: HttpUrl, private val token: String) {
         return pedir(pedido(url("v1", "sesiones", sesion, "mensajes")).post(cuerpo.toString().toRequestBody(JSON_MEDIA)).build())
     }
 
+    /** Con el mismo [id] no lanza dos, aunque no se haya sabido si llegó. */
+    suspend fun lanzarTeseo(plantilla: String, tarea: String, id: String): JsonObject {
+        val cuerpo = buildJsonObject { put("plantilla", plantilla); put("tarea", tarea); put("id", id) }
+        return pedir(pedido(url("v1", "teseos")).post(cuerpo.toString().toRequestBody(JSON_MEDIA)).build())
+    }
+
+    /** Una charla con Atenea y copias de lo que entregó Teseo, para adjuntar. */
+    suspend fun pasarDeTeseo(sesion: String): JsonObject =
+        pedir(pedido(url("v1", "teseos", sesion, "pasar")).post("{}".toRequestBody(JSON_MEDIA)).build())
+
+    suspend fun capturaTeseo(sesion: String, ref: String): ByteArray = bytes(url("v1", "teseos", sesion, "capturas", ref))
+
     suspend fun nuevaCharla(): JsonObject = pedir(pedido(url("v1", "charlas")).post("{}".toRequestBody(JSON_MEDIA)).build())
 
     suspend fun cambiarCharla(sesion: String, titulo: String?, archivada: Boolean?) {
@@ -213,7 +225,9 @@ class RedOlimpo(private val base: HttpUrl, private val token: String) {
         pedir(pedido(url("v1", "archivos", id)).delete().build())
     }
 
-    suspend fun vista(id: String): ByteArray = contestacion(pedido(url("v1", "archivos", id, "vista")).build()) { r ->
+    suspend fun vista(id: String): ByteArray = bytes(url("v1", "archivos", id, "vista"))
+
+    private suspend fun bytes(de: HttpUrl): ByteArray = contestacion(pedido(de).build()) { r ->
         if (!r.isSuccessful) leer(r)
         r.body.bytes()
     }
