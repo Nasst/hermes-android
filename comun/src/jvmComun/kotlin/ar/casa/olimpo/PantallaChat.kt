@@ -307,7 +307,7 @@ private fun FilaChat(item: ItemChat, marcas: Map<String, Marca>?, chat: ChatDato
             item.archivos.forEach { FilaArchivo(it, Modifier.widthIn(max = 420.dp), grande = true) }
         }
         is ItemChat.Punto -> FilaPunto(item, respondiendo, marca)
-        is ItemChat.Aviso -> Nota(stringResource(Res.string.chat_aviso))
+        is ItemChat.Aviso -> Nota(item.despertador?.let { stringResource(Res.string.chat_despertador, it) } ?: stringResource(Res.string.chat_aviso))
         is ItemChat.Corte -> Nota(stringResource(Res.string.chat_cortada))
         is ItemChat.Resumen -> Nota(stringResource(Res.string.chat_resumida))
         is ItemChat.Recorrido -> chat?.teseo?.let { FilaRecorrido(item, it.tarea, ultimoRecorrido) }
@@ -431,6 +431,11 @@ private fun textoPaso(paso: PasoChat): String {
         "preparar_respuesta" -> stringResource(Res.string.paso_preparar_respuesta)
         "preparar_mail" -> stringResource(Res.string.paso_preparar_mail)
         "memoria_guardar" -> stringResource(Res.string.paso_memoria_guardar)
+        "despertadores_ver" -> stringResource(Res.string.paso_despertadores_ver)
+        "despertador_guardar" -> stringResource(Res.string.paso_despertador_guardar)
+        "despertador_probar" -> stringResource(Res.string.paso_despertador_probar)
+        "despertador_borrar" -> stringResource(Res.string.paso_despertador_borrar)
+        "despertador_sin_novedad" -> stringResource(Res.string.paso_despertador_sin_novedad)
         "memoria_buscar" -> stringResource(Res.string.paso_memoria_buscar)
         "charlas_buscar" -> stringResource(Res.string.paso_charlas_buscar)
         "agenda_ver" -> stringResource(Res.string.paso_agenda_ver)

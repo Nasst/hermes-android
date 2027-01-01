@@ -16,6 +16,8 @@ data class ChatDatos(
     val marcas: Map<String, Marca>? = null,
     /** Si la charla es una tarea de Teseo. */
     val teseo: DetalleTeseo? = null,
+    /** Respuestas a un despertador que no encontró nada: no se avisan. */
+    val calladas: Set<String> = emptySet(),
 ) {
     val ultimoSeq: Long get() = entries.lastOrNull()?.seq() ?: 0L
 
@@ -69,8 +71,12 @@ fun sumarSesion(antes: ChatDatos?, vista: JsonObject): ChatDatos {
         marcas = (vista["marcas"] as? JsonArray)?.filterIsInstance<JsonObject>()
             ?.mapNotNull { m -> m.txt("entry_id")?.let { it to Marca(m.txt("motivo"), m.txt("comentario")) } }?.toMap(),
         teseo = detalleTeseo(vista.obj("teseo")),
+        calladas = calladasDe(vista),
     )
 }
+
+fun calladasDe(vista: JsonObject): Set<String> =
+    (vista["calladas"] as? JsonArray).orEmpty().mapNotNull { (it as? JsonPrimitive)?.contentOrNull }.toSet()
 
 /** «Esto no estuvo bien»: queda anotado para revisarlo después. El asistente no se entera. */
 data class Marca(val motivo: String? = null, val comentario: String? = null)
@@ -129,7 +135,8 @@ sealed interface ItemChat {
                 else -> EstadoPaso.LISTO
             }
     }
-    data class Aviso(override val clave: String) : ItemChat
+    /** [despertador]: el nombre, si lo que llegó fue eso. */
+    data class Aviso(override val clave: String, val despertador: String? = null) : ItemChat
     data class Corte(override val clave: String) : ItemChat
     data class Resumen(override val clave: String) : ItemChat
     /** Lo que hizo Teseo desde lo último que se le escribió. */
@@ -166,7 +173,7 @@ fun itemsChat(chat: ChatDatos): List<ItemChat> {
         val id = entry.txt("entry_id") ?: continue
         val datos = entry.obj("datos") ?: continue
         when (entry.txt("rol")) {
-            "usuario" -> items += if (datos.txt("origen") == "santiago") ItemChat.Mio(id, datos.txt("texto").orEmpty(), false, archivosDe(datos)) else ItemChat.Aviso(id)
+            "usuario" -> items += if (datos.txt("origen") == "santiago") ItemChat.Mio(id, datos.txt("texto").orEmpty(), false, archivosDe(datos)) else ItemChat.Aviso(id, despertadorDelAviso(datos.txt("texto")))
             "asistente" -> {
                 val texto = datos.txt("texto").orEmpty().trim()
                 val pasos = datos.lista("llamadas").map { ll ->
@@ -195,4 +202,4 @@ fun itemsChat(chat: ChatDatos): List<ItemChat> {
 
 /** Respuesta que hay que avisar: la última, si llegó después de lo que Santiago ya vio. */
 fun respuestaSinVer(chat: ChatDatos, visto: Long?): JsonObject? =
-    chat.entries.lastOrNull(::esRespuestaFinal)?.takeIf { visto != null && it.seq() > visto }
+    chat.entries.lastOrNull(::esRespuestaFinal)?.takeIf { visto != null && it.seq() > visto && it.txt("entry_id") !in chat.calladas }

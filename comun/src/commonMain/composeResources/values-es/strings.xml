@@ -446,4 +446,50 @@
         <item quantity="one">Ver %1$d archivo más</item>
         <item quantity="other">Ver %1$d archivos más</item>
     </plurals>
+    <string name="despertadores">Despertadores</string>
+    <string name="despertadores_ayuda">Cuándo se pone a trabajar sola Atenea. Para crear o cambiar uno, pedíselo en el chat.</string>
+    <string name="despertadores_vacio">Todavía no hay ninguno. Probá con: «todas las mañanas a las 8 mirá mis mails y contame lo importante».</string>
+    <string name="despertadores_terminados">Ya sonaron</string>
+    <string name="despertador_pausado">Pausado</string>
+    <string name="despertador_activo">Prendido</string>
+    <string name="despertador_proxima">Próxima: %1$s</string>
+    <string name="despertador_nota">Qué tiene que hacer</string>
+    <string name="despertador_ultimas">Últimas veces</string>
+    <string name="despertador_ver_charla">Ver la charla</string>
+    <string name="despertador_un_mail">Una vez, cuando llegue un mail %1$s</string>
+    <string name="despertador_cada_mail">Cada vez que llega un mail %1$s</string>
+    <string name="despertar_listo">Te avisó</string>
+    <string name="despertar_sin_novedad">Sin novedad</string>
+    <string name="despertar_cortado">Lo cortaste</string>
+    <string name="despertar_fallo">No pudo</string>
+    <string name="despertar_trabajando">Trabajando</string>
+    <string name="repite_cada_hora">Cada hora</string>
+    <string name="repite_horas">Cada %1$d horas</string>
+    <string name="repite_diaria">Todos los días a las %1$s</string>
+    <string name="repite_semanal">Una vez por semana, a las %1$s</string>
+    <string name="repite_dias">%1$s a las %2$s</string>
+    <string name="repite_mensual">Una vez por mes, a las %1$s</string>
+    <string name="repite_otra">Se repite</string>
+    <string name="filtro_o">o</string>
+    <string name="filtro_de">de %1$s</string>
+    <string name="filtro_asunto">con %1$s en el asunto</string>
+    <string name="filtro_asunto_es">con el asunto %1$s</string>
+    <string name="filtro_texto">que diga %1$s</string>
+    <string name="filtro_con_adjuntos">con adjuntos</string>
+    <string name="filtro_sin_adjuntos">sin adjuntos</string>
+    <string name="chat_despertador">Sonó el despertador «%1$s»</string>
+    <string name="paso_despertadores_ver">Ver los despertadores</string>
+    <string name="paso_despertador_guardar">Guardar un despertador</string>
+    <string name="paso_despertador_probar">Probar un filtro de mails</string>
+    <string name="paso_despertador_borrar">Borrar un despertador</string>
+    <string name="paso_despertador_sin_novedad">Anotar que no hay novedad</string>
+    <string-array name="dias">
+        <item>lunes</item>
+        <item>martes</item>
+        <item>miércoles</item>
+        <item>jueves</item>
+        <item>viernes</item>
+        <item>sábado</item>
+        <item>domingo</item>
+    </string-array>
 </resources>

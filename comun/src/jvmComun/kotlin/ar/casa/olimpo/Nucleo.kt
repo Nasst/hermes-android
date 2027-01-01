@@ -514,12 +514,13 @@ object Nucleo {
     private suspend fun mirarOtraCharla(id: String, seq: Long) {
         val r = red ?: return
         if (datos.charlas.none { it.id == id }) return // la atiende otro agente
-        val entry = try {
-            r.sesion(id, seq - 1).lista("entries").firstOrNull { it.seq() == seq }
+        val vista = try {
+            r.sesion(id, seq - 1)
         } catch (_: IOException) {
             return // al abrirla se ve igual
         }
-        if (entry == null || !esRespuestaFinal(entry) || id == charla) return
+        val entry = vista.lista("entries").firstOrNull { it.seq() == seq }
+        if (entry == null || !esRespuestaFinal(entry) || id == charla || entry.txt("entry_id") in calladasDe(vista)) return
         sinLeer = sinLeer + id
         if (!visible) {
             charlaAvisada = id
@@ -528,6 +529,10 @@ object Nucleo {
     }
 
     suspend fun memoria(): List<JsonObject> = (red ?: throw RedCaida("sin conexión")).memoria()
+    suspend fun despertadores(): List<Despertador> = (red ?: throw RedCaida("sin conexión")).despertadores().mapNotNull(::despertadorDe)
+    suspend fun pausarDespertador(id: String, pausado: Boolean) = (red ?: throw RedCaida("sin conexión")).pausarDespertador(id, pausado)
+    suspend fun borrarDespertador(id: String) = (red ?: throw RedCaida("sin conexión")).borrarDespertador(id)
+
     suspend fun olvidar(hecho: String) = (red ?: throw RedCaida("sin conexión")).olvidar(hecho)
 
     suspend fun prenderAgenda(que: String, valor: Boolean) {

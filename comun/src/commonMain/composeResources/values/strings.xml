@@ -446,4 +446,50 @@
         <item quantity="one">Show %1$d more file</item>
         <item quantity="other">Show %1$d more files</item>
     </plurals>
+    <string name="despertadores">Alarms</string>
+    <string name="despertadores_ayuda">When Atenea starts working on its own. To create or change one, ask in the chat.</string>
+    <string name="despertadores_vacio">None yet. Try: “every morning at 8, check my email and tell me what matters”.</string>
+    <string name="despertadores_terminados">Already went off</string>
+    <string name="despertador_pausado">Paused</string>
+    <string name="despertador_activo">On</string>
+    <string name="despertador_proxima">Next: %1$s</string>
+    <string name="despertador_nota">What it has to do</string>
+    <string name="despertador_ultimas">Last times</string>
+    <string name="despertador_ver_charla">Open the chat</string>
+    <string name="despertador_un_mail">Once, when an email arrives %1$s</string>
+    <string name="despertador_cada_mail">Every time an email arrives %1$s</string>
+    <string name="despertar_listo">Told you</string>
+    <string name="despertar_sin_novedad">Nothing new</string>
+    <string name="despertar_cortado">You stopped it</string>
+    <string name="despertar_fallo">Couldn’t do it</string>
+    <string name="despertar_trabajando">Working</string>
+    <string name="repite_cada_hora">Every hour</string>
+    <string name="repite_horas">Every %1$d hours</string>
+    <string name="repite_diaria">Every day at %1$s</string>
+    <string name="repite_semanal">Once a week, at %1$s</string>
+    <string name="repite_dias">%1$s at %2$s</string>
+    <string name="repite_mensual">Once a month, at %1$s</string>
+    <string name="repite_otra">Repeats</string>
+    <string name="filtro_o">or</string>
+    <string name="filtro_de">from %1$s</string>
+    <string name="filtro_asunto">with %1$s in the subject</string>
+    <string name="filtro_asunto_es">with the subject %1$s</string>
+    <string name="filtro_texto">that says %1$s</string>
+    <string name="filtro_con_adjuntos">with attachments</string>
+    <string name="filtro_sin_adjuntos">without attachments</string>
+    <string name="chat_despertador">The alarm “%1$s” went off</string>
+    <string name="paso_despertadores_ver">Check the alarms</string>
+    <string name="paso_despertador_guardar">Save an alarm</string>
+    <string name="paso_despertador_probar">Try an email filter</string>
+    <string name="paso_despertador_borrar">Delete an alarm</string>
+    <string name="paso_despertador_sin_novedad">Note that nothing is new</string>
+    <string-array name="dias">
+        <item>Mon</item>
+        <item>Tue</item>
+        <item>Wed</item>
+        <item>Thu</item>
+        <item>Fri</item>
+        <item>Sat</item>
+        <item>Sun</item>
+    </string-array>
 </resources>

@@ -141,6 +141,8 @@ data class EstadoDatos(
     /** El servidor sabe pasar voz a texto y tiene con qué. */
     val dictado: Boolean = false,
     val archivos: EstadoArchivos? = null,
+    /** Cuántos pueden sonar. Nulo: ese Olimpo todavía no los tiene. */
+    val despertadores: Int? = null,
     /** Olimpo es anterior a lo que necesita esta app. */
     val servidorViejo: Boolean = false,
 ) {
@@ -230,6 +232,7 @@ fun estadoDesdeSnapshot(json: JsonObject): EstadoDatos {
         appId = json.txt("app_id"), secretos = estadoSecretos(json.obj("secretos")), agenda = estadoAgenda(json.obj("agenda")), mail = estadoMail(json.obj("mail")),
         whatsapp = estadoWhatsapp(json.obj("whatsapp")),
         dictado = (json["dictado"] as? JsonPrimitive)?.booleanOrNull == true, archivos = estadoArchivos(json.obj("archivos")),
+        despertadores = (json.obj("despertadores")?.get("activos") as? JsonPrimitive)?.intOrNull,
         servidorViejo = (json["api"]?.jsonPrimitive?.longOrNull ?: 0L) < API_MINIMA)
 }
 
@@ -256,7 +259,7 @@ fun aplicarEvento(estado: EstadoDatos, ev: EventoSse): EstadoDatos {
         "sesion.entry", "sesion.mensaje", "sesion.estado", "sesion.abortar", "modelo.uso" -> base
         else -> {
             // accion.*, secreto.*, mensaje.encolado o eventos nuevos: refrescamos el snapshot sin fallar.
-            val conocidosSinMerge = ev.evento.startsWith("accion.") || ev.evento.startsWith("sesion.") || ev.evento.startsWith("secreto.") || ev.evento.startsWith("memoria.") || ev.evento.startsWith("agenda.") || ev.evento.startsWith("mail.") || ev.evento.startsWith("whatsapp.") || ev.evento.startsWith("teseo.") || ev.evento.startsWith("audio.") || ev.evento.startsWith("dictado.") || ev.evento.startsWith("archivo.") || ev.evento == "mensaje.encolado"
+            val conocidosSinMerge = ev.evento.startsWith("accion.") || ev.evento.startsWith("sesion.") || ev.evento.startsWith("secreto.") || ev.evento.startsWith("memoria.") || ev.evento.startsWith("agenda.") || ev.evento.startsWith("mail.") || ev.evento.startsWith("whatsapp.") || ev.evento.startsWith("teseo.") || ev.evento.startsWith("audio.") || ev.evento.startsWith("dictado.") || ev.evento.startsWith("archivo.") || ev.evento.startsWith("despertador.") || ev.evento == "mensaje.encolado"
             val desconocidos = if (conocidosSinMerge) base.eventosDesconocidos
             else (base.eventosDesconocidos + ev.evento).let { if (it.size > 60) it.toList().takeLast(60).toSet() else it }
             base.copy(necesitaRefresco = true, eventosDesconocidos = desconocidos)
