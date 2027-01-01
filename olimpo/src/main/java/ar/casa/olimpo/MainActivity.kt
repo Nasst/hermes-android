@@ -77,7 +77,7 @@ class MainActivity : ComponentActivity() {
     override fun onStart() {
         super.onStart()
         Nucleo.visible = true
-        AvisosOlimpo.cancelarRespuesta(this)
+        Nucleo.charla?.let { AvisosOlimpo.cancelarRespuesta(this, it) } // las otras quedan hasta abrirlas
         if (Nucleo.configurado) {
             Nucleo.asegurarConexionActiva()
             if (Nucleo.segundoPlano) ServicioConexion.ajustar(this)

@@ -431,6 +431,7 @@ object Nucleo {
             plataforma.guardar("charla" to id)
         }
         sinLeer = sinLeer - id
+        plataforma.cancelarRespuesta(id)
         refrescarChat()
     }
 

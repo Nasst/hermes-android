@@ -122,7 +122,7 @@ object AvisosOlimpo {
         )
     }
 
-    fun cancelarRespuesta(c: Context) = nm(c).activeNotifications.filter { it.id == ID_RESPUESTA }.forEach { nm(c).cancel(it.tag, it.id) }
+    fun cancelarRespuesta(c: Context, charla: String) = nm(c).cancel(charla, ID_RESPUESTA)
 
     fun cancelarTarjeta(c: Context, id: String) {
         nm(c).cancel(id.hashCode())

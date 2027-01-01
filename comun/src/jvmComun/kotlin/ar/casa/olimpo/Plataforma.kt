@@ -45,6 +45,8 @@ interface Plataforma {
     fun avisarTarjeta(card: JsonObject)
     /** Cada charla tiene su aviso: uno nuevo reemplaza al anterior de la misma. */
     fun avisarRespuesta(charla: String, texto: String, titulo: String)
+    /** Ya se está viendo esa charla. */
+    fun cancelarRespuesta(charla: String) {}
     fun avisarSecreto(texto: String)
     fun cancelarTarjeta(id: String)
     fun borrarAvisos()

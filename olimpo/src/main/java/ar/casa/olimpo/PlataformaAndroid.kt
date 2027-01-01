@@ -44,6 +44,7 @@ class PlataformaAndroid(private val app: Context) : Plataforma {
     override fun borrarToken() = caja.borrar()
     override fun ajustarSegundoPlano() = ServicioConexion.ajustar(app)
     override fun avisarTarjeta(card: JsonObject) = AvisosOlimpo.notificarTarjeta(app, card)
+    override fun cancelarRespuesta(charla: String) = AvisosOlimpo.cancelarRespuesta(app, charla)
     override fun avisarRespuesta(charla: String, texto: String, titulo: String) = AvisosOlimpo.notificarRespuesta(app, charla, texto, titulo)
     override fun avisarSecreto(texto: String) = AvisosOlimpo.notificarSecreto(app, texto)
 
