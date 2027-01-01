@@ -209,6 +209,7 @@ fun PantallaArchivos(alVolver: () -> Unit) {
                     "asistente" -> stringResource(Res.string.archivo_del_asistente)
                     "mail" -> stringResource(Res.string.archivo_de_mail)
                     "whatsapp" -> stringResource(Res.string.whatsapp)
+                    "teseo" -> stringResource(Res.string.teseo)
                     else -> null
                 }
                 FilaArchivo(a, detalle = listOfNotNull(origen, a.charla, textoFecha(a.creado)).joinToString(" · ")) {

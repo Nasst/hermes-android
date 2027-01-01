@@ -17,6 +17,7 @@ These apps are 100% idiosyncratic: I made them for my own use, around how I like
 ## Features
 
 - Chat with your assistant, see its steps and stop an answer.
+- Give tasks to Teseo, the agent that browses the web: watch its steps, stop it, and take its report to your assistant.
 - Approval cards showing the full request; you can only approve with it on screen.
 - Active permissions and the history of actions.
 - Dictate messages: the words show up while you talk, and you can fix them before sending.

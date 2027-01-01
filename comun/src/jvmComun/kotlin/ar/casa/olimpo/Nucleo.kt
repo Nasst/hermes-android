@@ -160,7 +160,7 @@ object Nucleo {
         sinAsistente = false
         marcasPendientes = emptyList()
         notificadas.clear()
-        plataforma.guardar("notificadas" to null, "chat_visto" to null, "charla" to null, "secretos_visto" to null, "marcas_pendientes" to null)
+        plataforma.guardar("notificadas" to null, "chat_visto" to null, "charla" to null, "secretos_visto" to null, "teseo_visto" to null, "marcas_pendientes" to null)
         plataforma.borrarAvisos()
     }
 
@@ -168,7 +168,7 @@ object Nucleo {
         soltarAdjuntos()
         detenerConexion()
         plataforma.borrarToken()
-        plataforma.guardar("servidor" to null, "notificadas" to null, "chat_visto" to null, "charla" to null, "secretos_visto" to null, "marcas_pendientes" to null)
+        plataforma.guardar("servidor" to null, "notificadas" to null, "chat_visto" to null, "charla" to null, "secretos_visto" to null, "teseo_visto" to null, "marcas_pendientes" to null)
         servidor = ""
         tieneToken = false
         datos = EstadoDatos()
@@ -279,7 +279,7 @@ object Nucleo {
         val sesion = payload?.txt("sesion_id")
         if (ev.evento.startsWith("sesion.") && sesion != null) {
             if (sesion == charla) refrescarChat()
-            else if (ev.evento == "sesion.entry" && payload.txt("rol") == "asistente") alcance.launch { mirarOtraCharla(sesion, payload.seq()) }
+            else if (sesion !in datos.teseo.tareas && ev.evento == "sesion.entry" && payload.txt("rol") == "asistente") alcance.launch { mirarOtraCharla(sesion, payload.seq()) }
         }
         if (ev.evento.startsWith("tarjeta.") && payload?.txt("id") != null) {
             val id = payload.txt("id")!!
@@ -290,10 +290,12 @@ object Nucleo {
 
     private fun aplicarSnapshot(nuevo: EstadoDatos) {
         datos = nuevo.copy(necesitaRefresco = false)
-        sinAsistente = nuevo.charlas.isEmpty()
+        sinAsistente = nuevo.charlas.none { it.teseo == null }
         val actual = charlaAMostrar(nuevo.charlas, charla)
         if (actual != null && actual != charla) elegirCharla(actual)
+        if (compartiendo) irAAtenea()
         avisarSecretoAjeno(nuevo)
+        avisarTeseos(nuevo)
         refrescarChat()
         ultimaActualizacion = System.currentTimeMillis()
         val pendientes = nuevo.pendientes.filter { it.txt("id") != null }
@@ -315,6 +317,19 @@ object Nucleo {
         }
         val ultimo = nuevo.secretos.cambio?.seq ?: 0L
         if (ultimo != visto) plataforma.guardar("secretos_visto" to ultimo.toString())
+    }
+
+    private fun avisarTeseos(nuevo: EstadoDatos) {
+        val visto = plataforma.leer("teseo_visto")
+        for (t in terminadasSinVer(nuevo.teseo, visto)) {
+            if (t.sesion != charla && nuevo.charlas.any { it.id == t.sesion && !it.archivada }) sinLeer = sinLeer + t.sesion
+            if (!visible) {
+                charlaAvisada = t.sesion
+                plataforma.avisarRespuesta(nuevo.charlas.firstOrNull { it.id == t.sesion }?.titulo.orEmpty(), tx(if (t.estado == "termino") Res.string.notif_teseo else Res.string.notif_teseo_no_pudo))
+            }
+        }
+        val ultima = maxOf(ultimaTerminada(nuevo.teseo), visto.orEmpty())
+        if (ultima != visto) plataforma.guardar("teseo_visto" to ultima)
     }
 
     private fun notificarSiNueva(card: JsonObject) {
@@ -397,6 +412,7 @@ object Nucleo {
         if (id != charla) {
             charla = id
             chat = null
+            paraTeseo = false
             plataforma.guardar("charla" to id)
         }
         sinLeer = sinLeer - id
@@ -409,11 +425,84 @@ object Nucleo {
         charlaAvisada = null
     }
 
+    private var compartiendo = false
+
+    /** Llegó algo de otra app: va a una charla con Atenea, aunque lo último abierto o avisado sea una tarea de Teseo. */
+    fun irAAtenea() {
+        charlaAvisada = null
+        compartiendo = datos.charlas.isEmpty() // recién abierta: cuando se sepa qué charlas hay
+        if (datos.charlas.any { it.id == charla && it.teseo != null }) charlaAMostrar(datos.charlas.filter { it.teseo == null }, null)?.let(::elegirCharla)
+        paraTeseo = false
+    }
+
     suspend fun nuevaCharla() {
         val id = (red ?: throw RedCaida("sin conexión")).nuevaCharla().txt("id") ?: return
         refrescarAhora() // para que ya esté en la lista
         elegirCharla(id)
+        paraTeseo = false // puede ser la misma, sin usar
     }
+
+    // ---- Teseo
+
+    /** En una charla nueva: lo que se escriba es una tarea para Teseo y no un mensaje para Atenea. */
+    var paraTeseo by androidx.compose.runtime.mutableStateOf(false)
+    private var plantillaElegida by androidx.compose.runtime.mutableStateOf<String?>(null)
+    val plantilla: PlantillaTeseo? get() = datos.teseo.plantillas.let { ps -> ps.firstOrNull { it.id == plantillaElegida } ?: ps.firstOrNull() }
+    fun elegirPlantilla(id: String) { plantillaElegida = id }
+
+    suspend fun otraDeTeseo(plantilla: String) {
+        nuevaCharla()
+        plantillaElegida = plantilla
+        paraTeseo = true
+    }
+
+    private data class Encargo(val plantilla: String, val tarea: String, val id: String)
+    private var encargo: Encargo? = null
+
+    /** Lo lanza y abre su charla. Si no se supo si llegó, al mandar lo mismo no se lanza otro. */
+    fun lanzarTeseo(tarea: String, vaciar: () -> Unit) {
+        val p = plantilla ?: return
+        if (envio != null || tarea.isBlank()) return
+        errorEnvio = null
+        val e = encargo?.takeIf { it.plantilla == p.id && it.tarea == tarea } ?: Encargo(p.id, tarea, "pedido-${java.util.UUID.randomUUID()}")
+        encargo = e
+        val desde = charla
+        val trabajo = alcance.launch(start = CoroutineStart.LAZY) {
+            try {
+                val id = (red ?: throw RedCaida("sin conexión")).lanzarTeseo(e.plantilla, e.tarea, e.id).txt("sesion_id") ?: throw ErrorApi(502, "HTTP 502")
+                encargo = null
+                vaciar()
+                refrescarAhora()
+                if (charla == desde) elegirCharla(id) // si ya se fue a mirar otra, no se lo trae de vuelta
+            } catch (x: CancellationException) {
+                throw x
+            } catch (x: Throwable) {
+                errorEnvio = mensajeError(x)
+            } finally {
+                envio = null
+            }
+        }
+        envio = trabajo
+        trabajo.start()
+    }
+
+    /** Abre una charla con Atenea con lo que entregó Teseo ya adjunto. La persona escribe qué quiere y lo manda. */
+    suspend fun pasarAAtenea(sesion: String) {
+        val r = (red ?: throw RedCaida("sin conexión")).pasarDeTeseo(sesion)
+        val id = r.obj("charla")?.txt("id") ?: return
+        val entregados = r.lista("archivos").mapNotNull(::archivoDe)
+        // Tocarlo de nuevo no los repite.
+        adjuntos.filter { a -> entregados.any { it.nombre == a.local.nombre && it.tamano == a.local.tamano } }.forEach(::sacarAdjunto)
+        adjuntos = adjuntos + entregados.map { a ->
+            Adjunto(ArchivoLocal(a.nombre, a.tamano) { throw IOException("ya está en Olimpo") }, { red }, Long.MAX_VALUE, alcance, a)
+        }
+        refrescarAhora()
+        elegirCharla(id)
+        paraTeseo = false
+    }
+
+    suspend fun capturaTeseo(sesion: String, ref: String): ByteArray? = vistas[ref]
+        ?: try { red?.capturaTeseo(sesion, ref)?.also { vistas[ref] = it } } catch (_: IOException) { null }
 
     suspend fun cambiarCharla(id: String, titulo: String? = null, archivada: Boolean? = null) {
         (red ?: throw RedCaida("sin conexión")).cambiarCharla(id, titulo, archivada)
@@ -522,7 +611,7 @@ object Nucleo {
     private fun marcarVistoOAvisar() {
         val c = chat ?: return
         val visto = plataforma.leer("chat_visto")?.toLongOrNull()
-        if (!visible) respuestaSinVer(c, visto)?.let { charlaAvisada = null; plataforma.avisarRespuesta(it.obj("datos")?.txt("texto").orEmpty()) }
+        if (!visible && c.teseo == null) respuestaSinVer(c, visto)?.let { charlaAvisada = null; plataforma.avisarRespuesta(it.obj("datos")?.txt("texto").orEmpty()) }
         // Lo avisado también cuenta como visto: no se avisa dos veces.
         if (visto == null || c.ultimoSeq > visto) plataforma.guardar("chat_visto" to c.ultimoSeq.toString())
     }
@@ -544,7 +633,11 @@ object Nucleo {
         }
 
     /** Se borró lo que no había salido: si vuelve a escribir lo mismo, es otro mensaje. */
-    fun olvidarIntento() { if (envio == null && intento != null) intento = null }
+    fun olvidarIntento() {
+        if (envio != null) return
+        if (intento != null) intento = null
+        encargo = null
+    }
 
     private suspend fun escribir(i: Intento, archivos: List<Archivo>) {
         val r = red ?: throw RedCaida("sin conexión")
@@ -569,8 +662,8 @@ object Nucleo {
     /** Lleva archivos: puede tardar en subirlos, y se puede cancelar. */
     var subiendo by androidx.compose.runtime.mutableStateOf(false)
         private set
-    /** Texto que no pudo salir; el chat lo devuelve al campo. */
-    var textoDevuelto by androidx.compose.runtime.mutableStateOf<String?>(null)
+    /** Texto que no pudo salir y su charla; al verla, vuelve al campo. */
+    var textoDevuelto by androidx.compose.runtime.mutableStateOf<Pair<String, String>?>(null)
     var errorEnvio by androidx.compose.runtime.mutableStateOf<String?>(null)
 
     fun adjuntar(archivos: List<ArchivoLocal>) {
@@ -613,7 +706,7 @@ object Nucleo {
                 throw e
             } catch (e: Throwable) {
                 errorEnvio = mensajeError(e)
-                if (van.isEmpty()) textoDevuelto = texto
+                if (van.isEmpty()) textoDevuelto = sesion to texto
             } finally {
                 envio = null
                 subiendo = false

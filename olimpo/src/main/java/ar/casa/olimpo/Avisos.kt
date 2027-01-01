@@ -84,7 +84,7 @@ object AvisosOlimpo {
         nm(c).notify(id.hashCode(), n.build())
     }
 
-    fun notificarRespuesta(c: Context, texto: String) {
+    fun notificarRespuesta(c: Context, texto: String, titulo: String) {
         val intent = Intent(c, MainActivity::class.java).setAction(MainActivity.ACCION_ABRIR_CHAT)
             .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP)
         val abrir = PendingIntent.getActivity(c, ID_RESPUESTA, intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
@@ -94,7 +94,7 @@ object AvisosOlimpo {
             Notification.Builder(c, CANAL_RESPUESTAS)
                 .setSmallIcon(R.drawable.aviso_olimpo)
                 .setColor(c.getColor(R.color.acento_olimpo))
-                .setContentTitle(tx(Res.string.notif_respuesta))
+                .setContentTitle(titulo)
                 .setContentText(plano)
                 .setStyle(Notification.BigTextStyle().bigText(plano))
                 .setContentIntent(abrir)

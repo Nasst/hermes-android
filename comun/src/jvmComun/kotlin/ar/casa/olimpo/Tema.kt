@@ -42,6 +42,9 @@ class Paleta(
     val warn: Color,
     val danger: Color,
     val ok: Color,
+    /** El color de Teseo. El de Atenea es [acc]. */
+    val teseo: Color,
+    val onteseo: Color,
 )
 
 private fun h(v: Long) = Color(0xFF000000 or v)
@@ -58,6 +61,8 @@ val OscuroOlimpo = Paleta(
     warn = h(0xFBBF24),
     danger = h(0xF87171),
     ok = h(0x4ADE80),
+    teseo = h(0x6BB8FF),
+    onteseo = h(0x04192C),
 )
 
 val LocalPaleta = staticCompositionLocalOf { OscuroOlimpo }
@@ -119,6 +124,10 @@ fun iconoTrazo(d: String, grosor: Float = 1.8f): ImageVector = memoriaIconos.get
 }
 
 object Ic {
+    /** Atenea: el dibujo de Olimpo. */
+    const val atenea = "M12 2.6L20.2 7.3V16.7L12 21.4 3.8 16.7V7.3ZM12 6.1V17.9M7.3 9.7H16.7M7.3 14.3H16.7M9.1 17.9L12 21.4 14.9 17.9"
+    /** Teseo: el ovillo de hilo. */
+    const val hilo = "M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM5.2 8c4 0 8.5 3 9.8 8M7.5 5c4.5 .6 8.6 4 9.8 7.5M4.2 12c3 .2 5.5 2 6.8 5.8M13 17.7c1.5 2.3 4 2.8 7 2.3"
     const val enviar = "M12 19V5M6 11l6-6 6 6"
     const val mic = "M12 3a3 3 0 0 0-3 3v5a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"
     const val chat = "M4 5h16v11H10l-4 4v-4H4z"
